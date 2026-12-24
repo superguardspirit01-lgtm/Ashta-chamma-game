@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0e3e96" />
+  <title>Ashta Chamma — King Edition</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Global Falling Snow Overlay (Christmas Event Effect on Every Page) -->
+  <div id="snow-layer" class="snow-layer" aria-hidden="true"></div>
+
+  <!-- ================= SCREEN 1: AUTH (SIGN IN / SIGN UP) ================= -->
+  <section id="auth-screen" class="auth-screen">
+    <div class="auth-bg-pattern" aria-hidden="true"></div>
+    <div class="auth-card">
+      <div class="app-logo-hero">
+        <img src="icon.svg" alt="Ashta Chamma Board Icon" class="hero-board-icon" />
+        <div class="hero-title-wrap">
+          <span class="hero-crown" aria-hidden="true">👑</span>
+          <h1>ASHTA CHAMMA</h1>
+          <p>Parent &amp; Child Edition</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" data-auth-tab="signin" role="tab">Sign In</button>
+        <button type="button" class="auth-tab" data-auth-tab="signup" role="tab">Sign Up</button>
+      </div>
+
+      <form id="auth-form" class="auth-form">
+        <div class="field-group" id="field-username-wrap" hidden>
+          <label for="auth-username">Player Name</label>
+          <input id="auth-username" type="text" placeholder="Enter your display name" maxlength="18" autocomplete="nickname" />
+        </div>
+
+        <div class="field-group">
+          <label for="auth-email">Email or Mobile</label>
+          <input id="auth-email" type="text" placeholder="you@example.com or 10-digit number" required autocomplete="username" />
+        </div>
+
+        <div class="field-group">
+          <label for="auth-password">Password</label>
+          <input id="auth-password" type="password" placeholder="Enter password" required minlength="4" autocomplete="current-password" />
+        </div>
+
+        <p id="auth-error" class="auth-error" role="alert"></p>
+
+        <button type="submit" id="btn-auth-submit" class="lk-btn-gold">Sign In</button>
+      </form>
+
+      <div class="auth-divider"><span>OR</span></div>
+
+      <button type="button" id="btn-guest-play" class="lk-btn-outline">Play as Guest</button>
+    </div>
+  </section>
+
+  <!-- ================= SCREEN 2: LUDO KING STYLE LOBBY ================= -->
+  <section id="lobby-screen" class="lobby-screen" hidden>
+    <div class="lobby-bg-pattern" aria-hidden="true"></div>
+
+    <!-- Top Navigation Bar (All Ludo King features) -->
+    <header class="lk-topbar">
+      <button type="button" id="btn-profile" class="lk-profile-chip" title="View profile">
+        <div class="lk-avatar-wrap">
+          <span id="lobby-avatar" class="lk-avatar">👑</span>
+          <span id="lobby-level" class="lk-level-badge">1</span>
+        </div>
+        <span id="lobby-username" class="lk-username">Player</span>
+      </button>
+
+      <div class="lk-topbar-right">
+        <button type="button" id="btn-lobby-settings" class="lk-top-icon" title="Settings" aria-label="Settings">⚙</button>
+        <button type="button" id="btn-lobby-mail" class="lk-top-icon" title="Messages" aria-label="Messages">
+          ✉<span id="mail-badge" class="lk-notif-dot">1</span>
+        </button>
+
+        <button type="button" class="lk-currency-pill gems" id="btn-gems-plus" title="Diamonds">
+          <span class="cur-ico">💎</span>
+          <b id="lobby-gems">50</b>
+          <span class="cur-plus">+</span>
+        </button>
+
+        <button type="button" class="lk-currency-pill coins" id="btn-coins-plus" title="Coins">
+          <span class="cur-ico">🪙</span>
+          <b id="lobby-coins">10,050</b>
+          <span class="cur-plus">+</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Lobby Center Views (Switched by Bottom Navigation: Friends / Home / Store) -->
+    <main class="lobby-content">
+      <!-- HOME TAB -->
+      <div id="tab-home" class="lobby-tab active">
+        <!-- Dynamic Event Pack Lobby Decorations (swapped per equipped event theme!) -->
+        <div id="lobby-event-decor" class="lobby-xmas-decor" aria-hidden="true"></div>
+
+        <div class="lobby-logo-area">
+          <img src="icon.svg" alt="Ashta Chamma" class="lobby-board-logo" />
+          <div class="lobby-title-stack">
+            <span class="lobby-crown">👑</span>
+            <h2>ASHTA CHAMMA</h2>
+            <span class="lobby-tagline">Classic 5×5 • Parent &amp; Child Rules</span>
+          </div>
+        </div>
+
+        <!-- Center Navigation Aids: ONLY Offline and Online -->
+        <div class="lobby-mode-cards">
+          <button type="button" id="btn-open-offline" class="lk-mode-card">
+            <div class="mode-icon-ring">
+              <span class="mode-svg-ico">🎲</span>
+            </div>
+            <div class="mode-card-text">
+              <h3>OFFLINE</h3>
+              <p>Individual &amp; Team Up</p>
+              <span class="mode-sub">Pass &amp; Play • vs Bots</span>
+            </div>
+          </button>
+
+          <button type="button" id="btn-open-online" class="lk-mode-card online">
+            <div class="mode-icon-ring">
+              <span class="mode-svg-ico">🌐</span>
+            </div>
+            <div class="mode-card-text">
+              <h3>ONLINE</h3>
+              <p>Individual &amp; Team Up</p>
+              <span class="mode-sub live-dot">● Matchmaking &amp; Rooms</span>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- FRIENDS TAB -->
+      <div id="tab-friends" class="lobby-tab" hidden>
+        <div class="panel-card-lk">
+          <div class="panel-lk-header">
+            <h3>Friends</h3>
+            <span class="online-pill">● 2 Online</span>
+          </div>
+          <div class="add-friend-row">
+            <input id="friend-id-input" type="text" placeholder="Enter friend name or ID" maxlength="18" />
+            <button type="button" id="btn-add-friend" class="lk-btn-gold-sm">Add</button>
+          </div>
+          <ul id="friends-list" class="friends-list"></ul>
+        </div>
+      </div>
+
+      <!-- STORE TAB -->
+      <div id="tab-store" class="lobby-tab" hidden>
+        <div class="panel-card-lk store-panel">
+          <div class="panel-lk-header">
+            <h3>Store</h3>
+            <span class="store-note">❄️ Christmas Event Live</span>
+          </div>
+
+          <div class="store-section-label">Currency &amp; Bonus</div>
+          <div class="store-grid">
+            <div class="store-item">
+              <span class="store-ico">🎁</span>
+              <strong>Daily Bonus</strong>
+              <span>+500 Coins</span>
+              <button type="button" class="lk-btn-gold-sm" id="btn-claim-daily">Claim</button>
+            </div>
+            <div class="store-item">
+              <span class="store-ico">🪙</span>
+              <strong>Coin Chest</strong>
+              <span>2,500 Coins</span>
+              <button type="button" class="lk-btn-gold-sm" data-buy-coins="2500" data-gem-cost="20">20 💎</button>
+            </div>
+            <div class="store-item">
+              <span class="store-ico">💎</span>
+              <strong>Diamond Pouch</strong>
+              <span>+25 Gems</span>
+              <button type="button" class="lk-btn-gold-sm" data-buy-gems="25" data-coin-cost="1000">1,000 🪙</button>
+            </div>
+            <div class="store-item event-bundle">
+              <span class="store-ico">🎅</span>
+              <strong>Christmas Bundle</strong>
+              <span>Board + Coins + Tokens + Sleigh</span>
+              <button type="button" class="lk-btn-gold-sm" id="btn-buy-xmas-bundle">2,000 🪙</button>
+            </div>
+          </div>
+
+          <div class="store-section-label">🎉 Event Special Skins</div>
+          <div id="skin-filter-tabs" class="skin-filter-tabs">
+            <button type="button" class="skin-filter-btn active" data-skin-filter="all">All</button>
+            <button type="button" class="skin-filter-btn" data-skin-filter="board">Boards</button>
+            <button type="button" class="skin-filter-btn" data-skin-filter="coins">Coins</button>
+            <button type="button" class="skin-filter-btn" data-skin-filter="tokens">Tokens</button>
+            <button type="button" class="skin-filter-btn" data-skin-filter="drop">Drops</button>
+          </div>
+          <div id="store-skins-grid" class="store-grid"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Navigation Bar: ONLY Friends, Home, Store -->
+    <nav class="lk-bottom-nav" aria-label="Main Navigation">
+      <button type="button" class="lk-nav-btn" data-lobby-tab="friends">
+        <span class="nav-ico">👥</span>
+        <span>Friends</span>
+      </button>
+      <button type="button" class="lk-nav-btn active" data-lobby-tab="home">
+        <span class="nav-ico">🏠</span>
+        <span>Home</span>
+      </button>
+      <button type="button" class="lk-nav-btn" data-lobby-tab="store">
+        <span class="nav-ico">🛒</span>
+        <span>Store</span>
+      </button>
+    </nav>
+  </section>
+
+  <!-- ================= SCREEN 3: ACTIVE GAME BOARD ================= -->
+  <div id="game-screen" class="app-shell" hidden>
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <button type="button" id="btn-back-lobby" class="btn-icon" title="Back to Home Lobby">
+          <span class="icon">←</span> Lobby
+        </button>
+        <img src="icon.svg" alt="Ashta Chamma" class="brand-board-icon" />
+        <div>
+          <h1>Ashta Chamma</h1>
+          <span class="subtitle" id="match-subtitle">Offline • Individual</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="btn-toggle-path" class="btn-icon" title="Show active player path">
+          <span class="icon">↪</span> Path
+        </button>
+        <button id="btn-rules" class="btn-icon" title="View game rules">
+          <span class="icon">?</span> Rules
+        </button>
+        <button id="btn-sound" class="btn-icon" title="Toggle sound">
+          <span id="sound-icon" class="icon">🔊</span>
+        </button>
+        <button id="btn-new-game" class="btn-primary-sm">New Game</button>
+      </div>
+    </header>
+
+    <!-- Main Game Layout -->
+    <main class="game-layout">
+      <!-- Left / Top Player Panels -->
+      <aside class="sidebar sidebar-left">
+        <div id="player-card-2" class="player-card" data-player="2"></div>
+        <div id="player-card-3" class="player-card" data-player="3"></div>
+        <div class="team-summary" id="team-summary" hidden></div>
+      </aside>
+
+      <!-- Center Board -->
+      <section class="board-stage">
+        <div id="turn-banner" class="turn-banner">
+          <span id="turn-dot" class="turn-dot"></span>
+          <span id="turn-text">Set up a game to start</span>
+        </div>
+
+        <div class="board-arena">
+          <button id="btn-roll-floating" class="btn-roll-edge pos-0" disabled>
+            <span class="roll-edge-dot"></span>
+            <span id="btn-roll-floating-label">Roll</span>
+          </button>
+
+          <div class="board-frame">
+            <div class="board" id="board" role="grid" aria-label="5 by 5 Ashta Chamma game board">
+              <!-- 25 cells rendered by JS -->
+              <svg id="base-arrows-overlay" class="base-arrows-overlay" viewBox="0 0 500 500" preserveAspectRatio="none" aria-hidden="true"></svg>
+              <svg id="path-overlay" class="path-overlay" viewBox="0 0 500 500" preserveAspectRatio="none" aria-hidden="true"></svg>
+              <div id="pieces-layer" class="pieces-layer"></div>
+              <div id="throw-layer" class="throw-layer" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="toast" class="toast" role="status" aria-live="polite"></div>
+      </section>
+
+      <!-- Right Sidebar: Token Readout & Log -->
+      <aside class="sidebar sidebar-right">
+        <div id="player-card-0" class="player-card" data-player="0"></div>
+        <div id="player-card-1" class="player-card" data-player="1"></div>
+
+        <!-- 5 Black/White Token Readout -->
+        <div class="roller-panel">
+          <div class="roller-header">
+            <span>5 Two-Sided Tokens</span>
+            <span id="roll-badge" class="roll-badge">Ready</span>
+          </div>
+
+          <div id="tokens-tray" class="tokens-tray" aria-label="Five black and white rolling tokens">
+            <div class="token" data-idx="0"><div class="token-inner"><div class="token-face face-white"></div><div class="token-face face-black"></div></div></div>
+            <div class="token" data-idx="1"><div class="token-inner"><div class="token-face face-white"></div><div class="token-face face-black"></div></div></div>
+            <div class="token" data-idx="2"><div class="token-inner"><div class="token-face face-white"></div><div class="token-face face-black"></div></div></div>
+            <div class="token" data-idx="3"><div class="token-inner"><div class="token-face face-white"></div><div class="token-face face-black"></div></div></div>
+            <div class="token" data-idx="4"><div class="token-inner"><div class="token-face face-white"></div><div class="token-face face-black"></div></div></div>
+          </div>
+
+          <div class="roll-readout">
+            <div class="roll-counts">
+              <span class="count-pill white-pill"><i class="dot-white"></i> <b id="white-count">-</b> White</span>
+              <span class="count-pill black-pill"><i class="dot-black"></i> <b id="black-count">-</b> Black</span>
+            </div>
+            <div class="roll-value-box">
+              <span id="roll-value" class="roll-value">—</span>
+              <span id="roll-label" class="roll-label">Press Roll</span>
+            </div>
+          </div>
+
+          <div id="roll-queue-wrap" class="roll-queue-wrap" hidden>
+            <div class="roll-queue-header">
+              <span>Collected Rolls</span>
+              <span id="roll-queue-hint" class="roll-queue-hint">Pick a roll to use</span>
+            </div>
+            <div id="roll-queue" class="roll-queue"></div>
+          </div>
+
+          <div id="move-hint" class="move-hint">
+            Parent moves <b>value ÷ 2</b> (even rolls only). Child moves full value.
+          </div>
+        </div>
+
+        <!-- Compact Action Log -->
+        <div class="log-panel">
+          <div class="log-header">Match Log</div>
+          <ul id="game-log" class="game-log"></ul>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- ================= MODALS ================= -->
+  <!-- Match Setup Modal (Offline / Online -> Individual / Team Up) -->
+  <div id="setup-modal" class="modal-backdrop" hidden>
+    <div class="modal-card setup-card">
+      <div class="modal-header rules-header">
+        <div>
+          <h2 id="setup-title">Offline Match</h2>
+          <p id="setup-subtitle">Choose Individual or Team Up mode</p>
+        </div>
+        <button id="btn-close-setup" class="btn-close" aria-label="Close setup">&times;</button>
+      </div>
+
+      <div class="setup-section">
+        <label class="field-label">Select Mode</label>
+        <div class="segmented" id="mode-selector">
+          <button type="button" class="seg-btn active" data-mode="ffa">Individual</button>
+          <button type="button" class="seg-btn" data-mode="team">Team Up (2 vs 2)</button>
+        </div>
+        <p class="mode-note" id="mode-note">Every player races to bring all 4 pieces (3 Child + 1 Parent) to the center X box.</p>
+      </div>
+
+      <!-- Online Room Box (shown when Online is chosen) -->
+      <div class="setup-section" id="online-room-box" hidden>
+        <label class="field-label">Online Room</label>
+        <div class="room-code-bar">
+          <div>
+            <span class="room-label">Room Code</span>
+            <strong id="online-room-code">AC-4829</strong>
+          </div>
+          <button type="button" id="btn-regen-room" class="lk-btn-outline-sm">New Code</button>
+        </div>
+        <p class="mode-note">Share this code with friends or press <strong>Start Game</strong> for instant matchmaking.</p>
+      </div>
+
+      <div class="setup-section">
+        <label class="field-label">Players (Opposite seats pair up in Team Up)</label>
+        <div id="seats-config" class="seats-config"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-start-match" class="btn-primary-lg">Start Game</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile Modal -->
+  <div id="profile-modal" class="modal-backdrop" hidden>
+    <div class="modal-card profile-card">
+      <div class="modal-header rules-header">
+        <div>
+          <h2>Player Profile</h2>
+          <p>Customize your name, avatar &amp; view stats</p>
+        </div>
+        <button id="btn-close-profile" class="btn-close" aria-label="Close profile">&times;</button>
+      </div>
+
+      <div class="profile-hero">
+        <div class="profile-avatar-lg">
+          <span id="profile-avatar-preview">👑</span>
+          <span id="profile-level-badge" class="lk-level-badge">1</span>
+        </div>
+        <div class="profile-name-field">
+          <label for="profile-name-input">Display Name</label>
+          <input id="profile-name-input" type="text" maxlength="18" placeholder="Your player name" />
+          <div class="profile-photo-actions">
+            <input id="profile-photo-input" type="file" accept="image/*" hidden />
+            <button type="button" id="btn-upload-photo" class="lk-btn-outline-sm">📷 Upload Photo</button>
+            <button type="button" id="btn-clear-photo" class="lk-btn-outline-sm" hidden>Use Avatar</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="setup-section">
+        <label class="field-label">Choose Avatar</label>
+        <div id="avatar-picker" class="avatar-picker"></div>
+      </div>
+
+      <div class="profile-stats-grid">
+        <div class="stat-box"><strong id="stat-matches">0</strong><span>Matches</span></div>
+        <div class="stat-box"><strong id="stat-wins">0</strong><span>Wins</span></div>
+        <div class="stat-box"><strong id="stat-gems">50</strong><span>Diamonds</span></div>
+        <div class="stat-box"><strong id="stat-coins">10,050</strong><span>Coins</span></div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-save-profile" class="btn-primary-lg">Save Profile</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal-backdrop" hidden>
+    <div class="modal-card">
+      <div class="modal-header rules-header">
+        <div>
+          <h2>Settings</h2>
+          <p>Audio, display &amp; account</p>
+        </div>
+        <button id="btn-close-settings" class="btn-close" aria-label="Close settings">&times;</button>
+      </div>
+      <div class="settings-list">
+        <div class="setting-row">
+          <span>Sound Effects</span>
+          <button type="button" id="btn-settings-sound" class="lk-btn-outline-sm">On</button>
+        </div>
+        <div class="setting-row">
+          <span>Show Path Overlay</span>
+          <button type="button" id="btn-settings-path" class="lk-btn-outline-sm">Off</button>
+        </div>
+        <div class="setting-row">
+          <span>✨ Event Effects</span>
+          <button type="button" id="btn-settings-snow" class="lk-btn-outline-sm">On</button>
+        </div>
+        <div class="setting-row">
+          <span>Game Rules</span>
+          <button type="button" id="btn-settings-rules" class="lk-btn-outline-sm">View Rules</button>
+        </div>
+        <div class="setting-row">
+          <span>Signed in as <b id="settings-user-label">Player</b></span>
+          <button type="button" id="btn-sign-out" class="lk-btn-danger-sm">Sign Out</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inbox / Messages Modal -->
+  <div id="mail-modal" class="modal-backdrop" hidden>
+    <div class="modal-card">
+      <div class="modal-header rules-header">
+        <div>
+          <h2>Messages</h2>
+          <p>Rewards &amp; game updates</p>
+        </div>
+        <button id="btn-close-mail" class="btn-close" aria-label="Close messages">&times;</button>
+      </div>
+      <div class="mail-item">
+        <strong>Welcome to Ashta Chamma!</strong>
+        <p>You received <b>50 💎 Diamonds</b> and <b>10,050 🪙 Coins</b> as your starter bonus. Enjoy Parent &amp; Child rules with Team Up 2v2!</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rules Modal -->
+  <div id="rules-modal" class="modal-backdrop" hidden>
+    <div class="modal-card rules-card">
+      <div class="modal-header rules-header">
+        <div>
+          <h2>Game Rules</h2>
+          <p>Ashta Chamma — Parent &amp; Child Variant</p>
+        </div>
+        <button id="btn-close-rules" class="btn-close" aria-label="Close rules">&times;</button>
+      </div>
+
+      <div class="rules-body">
+        <div class="rule-block">
+          <h3>1. Pieces (Coins)</h3>
+          <p>Each player has <strong>3 Child coins</strong> (smaller circles) and <strong>1 Parent coin</strong> (larger coin with a crown ★).</p>
+        </div>
+
+        <div class="rule-block">
+          <h3>2. Rolling the 5 Black/White Tokens</h3>
+          <div class="odds-grid">
+            <div><span class="chip">1W • 4B</span> → <strong>1</strong> move</div>
+            <div><span class="chip">2W • 3B</span> → <strong>2</strong> moves</div>
+            <div><span class="chip">3W • 2B</span> → <strong>3</strong> moves</div>
+            <div><span class="chip highlight">4W • 1B</span> → <strong>4</strong> moves <em>(Chamma)</em></div>
+            <div class="wide"><span class="chip highlight">5W • 0B</span> or <span class="chip highlight">0W • 5B</span> → <strong>8</strong> moves <em>(Ashta)</em></div>
+          </div>
+          <p class="muted">Rolling <strong>Chamma (4)</strong> or <strong>Ashta (8)</strong> immediately lets you <strong>roll again</strong> until you get 1, 2, or 3 — then you choose the order to play all collected rolls! Capturing or reaching Home also grants a bonus roll.</p>
+        </div>
+
+        <div class="rule-block">
+          <h3>3. Opening Rule</h3>
+          <p>A player is locked at their starting X box until they roll <strong>Chamma (4)</strong> or <strong>Ashta (8)</strong>. After opening, they collect all bonus rolls and play them one by one.</p>
+        </div>
+
+        <div class="rule-block">
+          <h3>4. Parent vs. Child &amp; Safe Box Rules</h3>
+          <ul>
+            <li><strong>Parent (★):</strong> Moves <strong>half</strong> the rolled value (<code>2→1</code>, <code>4→2</code>, <code>8→4</code>). <strong>Cannot move on odd rolls</strong> (1 or 3). Can <strong>only kill another player's Parent</strong>.</li>
+            <li><strong>Child:</strong> Moves the <strong>full</strong> rolled value on any roll (<code>1, 2, 3, 4, 8</code>). Can <strong>only kill another player's Child</strong>.</li>
+            <li><strong>One Piece Per Box:</strong> Outside the 5 X boxes, <strong>no two pieces can share the same box</strong> (own, teammate, or opposite-type enemy). Only a matching-type enemy can be displaced by capture.</li>
+          </ul>
+        </div>
+
+        <div class="rule-block">
+          <h3>5. Safe Boxes &amp; Winning</h3>
+          <p>All <strong>5 X boxes</strong> (4 outer starts + center goal) are safe — no kills can occur on them. Once a piece enters the <strong>center X box</strong>, it is finished and cannot leave (exact roll required to enter).</p>
+        </div>
+
+        <div class="rule-block">
+          <h3>6. Team Up (2 vs 2)</h3>
+          <p>In 4-player Team Up mode, opposite players form a team (<strong>Red + Green</strong> vs <strong>Blue + Yellow</strong>). Teammates cannot kill each other. Once one player finishes all 4 of their pieces in the center, they keep rolling and moving their teammate's pieces! First team with all 8 pieces home wins.</p>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="btn-rules-ok" class="btn-primary-lg">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Winner Modal -->
+  <div id="win-modal" class="modal-backdrop" hidden>
+    <div class="modal-card win-card">
+      <div class="trophy">🏆</div>
+      <h2 id="win-title">Victory!</h2>
+      <p id="win-subtitle">All pieces reached the center box.</p>
+      <div class="modal-footer win-actions">
+        <button id="btn-win-lobby" class="lk-btn-outline">Home Lobby</button>
+        <button id="btn-play-again" class="btn-primary-lg">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
