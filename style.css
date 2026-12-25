@@ -699,7 +699,7 @@ button {
   place-items: center;
   pointer-events: auto;
   cursor: default;
-  transition: left 0.16s ease-out, top 0.16s ease-out, transform 0.15s ease, box-shadow 0.15s ease;
+  transition: left 0.3s ease-in-out, top 0.3s ease-in-out, transform 0.2s ease, box-shadow 0.2s ease;
   box-shadow:
     0 4px 8px rgba(0, 0, 0, 0.35),
     inset 0 2px 3px rgba(255, 255, 255, 0.45),
@@ -868,33 +868,37 @@ button {
   width: 100%;
   height: 100%;
   position: relative;
-  transform-style: preserve-3d;
-  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.token.is-black .token-inner {
-  transform: rotateY(180deg);
-}
-
-.token.rolling .token-inner {
-  animation: token-spin 0.42s linear infinite;
-}
-
-@keyframes token-spin {
-  0% { transform: rotateX(0deg) rotateY(0deg) translateY(0px); }
-  50% { transform: rotateX(180deg) rotateY(180deg) translateY(-9px); }
-  100% { transform: rotateX(360deg) rotateY(360deg) translateY(0px); }
 }
 
 .token-face {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  backface-visibility: hidden;
   display: grid;
   place-items: center;
   border: 2.5px solid #9d8259;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+  transition: opacity 0.2s ease;
+}
+
+.token .face-white {
+  opacity: 1;
+}
+
+.token .face-black {
+  opacity: 0;
+}
+
+.token.is-black .face-white {
+  opacity: 0;
+}
+
+.token.is-black .face-black {
+  opacity: 1;
+}
+
+.token.rolling .token-inner {
+  opacity: 0.72;
 }
 
 .face-white {
@@ -911,7 +915,6 @@ button {
 
 .face-black {
   background: radial-gradient(circle at 35% 30%, #4b4744, #1b1918 68%, #0a0909);
-  transform: rotateY(180deg);
   border-color: #7c6748;
 }
 
@@ -3143,4 +3146,773 @@ body.skin-board-xmas .lobby-screen {
   line-height: 1;
   text-align: center;
   display: block;
+}
+
+/* ================= PERFECT NO-SCROLL DESKTOP PLAY SCREEN (IMAGE 3 FIX) ================= */
+#game-screen.app-shell {
+  position: relative;
+  overflow: hidden;
+}
+
+#game-screen .top-bar,
+#game-screen .game-layout {
+  position: relative;
+  z-index: 3;
+}
+
+@media (min-width: 1021px) {
+  #game-screen.app-shell {
+    height: 100vh;
+    max-height: 100vh;
+    overflow: hidden;
+    padding: 8px 16px 10px;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  #game-screen .top-bar {
+    padding: 7px 14px;
+    margin-bottom: 8px;
+    flex-shrink: 0;
+  }
+
+  #game-screen .brand-board-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  #game-screen .brand h1 {
+    font-size: 16px;
+  }
+
+  #game-screen .game-layout {
+    flex: 1;
+    min-height: 0;
+    grid-template-columns: 226px minmax(300px, 1fr) 268px;
+    gap: 14px;
+    align-items: center;
+    max-width: 1320px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  #game-screen .sidebar {
+    gap: 8px;
+    max-height: 100%;
+    justify-content: center;
+  }
+
+  #game-screen .player-card {
+    padding: 9px 11px;
+  }
+
+  #game-screen .board-stage {
+    gap: 6px;
+    height: 100%;
+    justify-content: center;
+    min-height: 0;
+  }
+
+  #game-screen .turn-banner {
+    padding: 5px 14px;
+    font-size: 12.5px;
+    flex-shrink: 0;
+  }
+
+  #game-screen .board-arena {
+    width: min(100%, calc(100vh - 208px), 470px);
+    max-width: 470px;
+    margin: 34px auto 40px;
+  }
+
+  #game-screen .board-frame {
+    padding: 10px;
+    border-radius: 16px;
+  }
+
+  #game-screen .btn-roll-edge {
+    padding: 7px 18px;
+    font-size: 13px;
+  }
+
+  #game-screen .btn-roll-edge.pos-0 {
+    top: calc(100% + 7px);
+  }
+
+  #game-screen .btn-roll-edge.pos-2 {
+    bottom: calc(100% + 7px);
+  }
+
+  #game-screen .toast {
+    min-height: 22px;
+    padding: 3px 12px;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+
+  #game-screen .roller-panel {
+    padding: 10px 11px;
+    gap: 8px;
+  }
+
+  #game-screen .tokens-tray {
+    padding: 8px 7px;
+  }
+
+  #game-screen .token {
+    width: 36px;
+    height: 36px;
+    max-width: 38px;
+  }
+
+  #game-screen .roll-value {
+    font-size: 28px;
+  }
+
+  #game-screen .log-panel {
+    padding: 9px 10px;
+    gap: 5px;
+  }
+
+  #game-screen .game-log {
+    max-height: 82px;
+    font-size: 11.5px;
+  }
+}
+
+/* ================= LOBBY DROPDOWN MENU & MODALS (IMAGE 4) ================= */
+.lobby-menu-wrap {
+  position: relative;
+}
+
+.lobby-trigger.open {
+  background: linear-gradient(180deg, #ffd966, #d99518);
+  color: #241400;
+  border-color: #ffe591;
+}
+
+.lobby-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  min-width: 178px;
+  background: linear-gradient(180deg, rgba(16, 48, 112, 0.98), rgba(9, 28, 70, 0.99));
+  border: 2px solid #f4c64f;
+  border-radius: 14px;
+  padding: 6px;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6), 0 0 18px rgba(244, 198, 79, 0.25);
+  z-index: 280;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lobby-dd-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: #f8f1e5;
+  font-size: 13.5px;
+  font-weight: 700;
+  text-align: left;
+  transition: background 0.15s;
+}
+
+.lobby-dd-item:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.dd-ico {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.dd-blue {
+  background: rgba(37, 99, 235, 0.35);
+  border: 1px solid rgba(147, 197, 253, 0.55);
+}
+
+.dd-red {
+  background: rgba(220, 38, 38, 0.35);
+  border: 1px solid rgba(252, 165, 165, 0.55);
+}
+
+.lk-dialog-card {
+  max-width: 440px;
+  background: linear-gradient(180deg, rgba(16, 48, 112, 0.97), rgba(9, 28, 70, 0.98));
+  border: 2.5px solid #f4c64f;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 28px rgba(244, 198, 79, 0.25);
+}
+
+.leave-players-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.leave-player-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 12px 6px;
+  border-radius: 13px;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  background: rgba(6, 22, 58, 0.72);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-align: center;
+  transition: transform 0.12s, border-color 0.15s, background 0.15s, box-shadow 0.15s;
+}
+
+.leave-player-card:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: rgba(244, 198, 79, 0.75);
+}
+
+.leave-player-card.selected {
+  border-color: #fde047;
+  background: rgba(244, 198, 79, 0.2);
+  box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.35), 0 6px 14px rgba(0, 0, 0, 0.35);
+}
+
+.leave-player-card:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.leave-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2.5px solid #fff;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+}
+
+.exit-confirm-card {
+  text-align: center;
+}
+
+.exit-confirm-card h2 {
+  margin: 8px 0 4px;
+  font-size: 24px;
+}
+
+.exit-confirm-card p {
+  margin: 0;
+  color: #cfe0ff;
+  font-size: 14px;
+}
+
+.exit-icon-badge {
+  width: 60px;
+  height: 60px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(253, 224, 71, 0.35), rgba(217, 149, 24, 0.18));
+  border: 2.5px solid #f4c64f;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  box-shadow: 0 0 22px rgba(244, 198, 79, 0.45);
+}
+
+.lk-dialog-btn-red {
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1.5px solid #fca5a5;
+  background: linear-gradient(180deg, #dc2626, #991b1b);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.lk-dialog-btn-blue {
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1.5px solid #93c5fd;
+  background: linear-gradient(180deg, #2563eb, #1e3a8a);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.lk-dialog-btn-gold {
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 2px solid #ffe591;
+  background: linear-gradient(180deg, #ffd966, #d99518);
+  color: #241400;
+  font-size: 14px;
+  font-weight: 900;
+}
+
+/* ================= ADVANCED EVENT SCENES (IMAGE 2 UPGRADE) ================= */
+.event-scene {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.event-scene svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.game-scene {
+  opacity: 0.78;
+}
+
+/* Twinkling garland lights & bokeh glow */
+.twinkle {
+  animation: twinkle-glow 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes twinkle-glow {
+  0% { opacity: 0.45; }
+  100% { opacity: 1; }
+}
+
+/* Frosted snow caps on Offline/Online mode cards when Christmas theme is active! */
+body.skin-board-xmas .lk-mode-card {
+  box-shadow:
+    0 14px 32px rgba(0, 0, 0, 0.55),
+    0 0 28px rgba(250, 204, 21, 0.28),
+    inset 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+
+body.skin-board-xmas .lk-mode-card::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 12px;
+  right: 12px;
+  height: 14px;
+  border-radius: 10px 10px 55% 55%;
+  background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 100%);
+  box-shadow: 0 3px 8px rgba(255, 255, 255, 0.35);
+  pointer-events: none;
+}
+
+/* Rich Christmas lobby & game screen atmospheric backdrop */
+body.skin-board-xmas #game-screen.app-shell {
+  background: radial-gradient(circle at 50% 18%, #165e36 0%, #0d3b22 52%, #071e12 100%);
+}
+body.skin-board-diwali #game-screen.app-shell {
+  background: radial-gradient(circle at 50% 20%, #7e22ce 0%, #4c1d95 55%, #1e0a3c 100%);
+}
+body.skin-board-halloween #game-screen.app-shell {
+  background: radial-gradient(circle at 50% 20%, #581c87 0%, #241033 55%, #09090b 100%);
+}
+body.skin-board-galaxy #game-screen.app-shell {
+  background: radial-gradient(circle at 50% 20%, #1d4ed8 0%, #171542 52%, #020617 100%);
+}
+body.skin-board-royal #game-screen.app-shell {
+  background: radial-gradient(circle at 50% 20%, #047857 0%, #064e3b 52%, #022c22 100%);
+}
+
+/* Softer ambient falling particles with depth */
+.snowflake.soft {
+  filter: blur(1px) drop-shadow(0 0 6px rgba(255, 255, 255, 0.65));
+  opacity: 0.72;
+}
+
+@media (max-width: 520px) {
+  .leave-players-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ================= UNIVERSAL RESPONSIVE FIT (MOBILE, TABLET, DESKTOP, LANDSCAPE) ================= */
+html, body {
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Use dynamic viewport height so mobile browser address bars never clip UI */
+.auth-screen,
+.lobby-screen {
+  height: 100vh;
+  height: 100dvh;
+}
+
+#game-screen.app-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+@media (min-width: 1021px) {
+  #game-screen.app-shell {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+
+  #game-screen .board-arena {
+    width: min(100%, calc(100dvh - 208px), 470px);
+  }
+}
+
+/* Tablet Portrait & Small Laptops (641px - 1020px) */
+@media (max-width: 1020px) {
+  #game-screen.app-shell {
+    padding: 8px 12px calc(16px + env(safe-area-inset-bottom));
+    overflow-y: auto;
+  }
+
+  #game-screen .top-bar {
+    padding: 8px 12px;
+    margin-bottom: 10px;
+  }
+
+  #game-screen .game-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    max-width: 640px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  #game-screen .board-stage {
+    order: 1;
+    gap: 8px;
+  }
+
+  #game-screen .board-arena {
+    width: min(100%, 440px);
+    max-width: 440px;
+    margin: 40px auto 46px;
+  }
+
+  /* Keep East/West Roll buttons strictly inside viewport on tablet */
+  #game-screen .btn-roll-edge.pos-0 {
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  #game-screen .btn-roll-edge.pos-1 {
+    left: auto;
+    right: 6px;
+    top: calc(100% + 8px);
+    transform: none;
+  }
+  #game-screen .btn-roll-edge.pos-2 {
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  #game-screen .btn-roll-edge.pos-3 {
+    right: auto;
+    left: 6px;
+    top: calc(100% + 8px);
+    transform: none;
+  }
+
+  #game-screen .sidebar-left {
+    order: 2;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  #game-screen .sidebar-right {
+    order: 3;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  #game-screen .sidebar-right .roller-panel,
+  #game-screen .sidebar-right .log-panel {
+    grid-column: 1 / -1;
+  }
+
+  #game-screen .sidebar-right .player-card {
+    display: block;
+    width: 100%;
+  }
+
+  #game-screen .team-summary {
+    grid-column: 1 / -1;
+  }
+
+  #game-screen .game-log {
+    max-height: 110px;
+  }
+}
+
+/* Mobile Portrait (<= 640px) */
+@media (max-width: 640px) {
+  #game-screen.app-shell {
+    padding: 6px 8px calc(14px + env(safe-area-inset-bottom));
+  }
+
+  #game-screen .top-bar {
+    padding: 6px 8px;
+    gap: 6px;
+    border-radius: 11px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  #game-screen .brand {
+    gap: 7px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  #game-screen .brand-board-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+  }
+
+  #game-screen .brand h1 {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  #game-screen .brand .subtitle {
+    font-size: 10px;
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #game-screen .header-actions {
+    gap: 4px;
+  }
+
+  #game-screen .btn-icon {
+    padding: 5px 8px;
+    font-size: 11.5px;
+    border-radius: 8px;
+  }
+
+  #game-screen .btn-primary-sm {
+    padding: 6px 10px;
+    font-size: 11.5px;
+    border-radius: 8px;
+  }
+
+  #game-screen .turn-banner {
+    padding: 5px 12px;
+    font-size: 12px;
+    max-width: 100%;
+    text-align: center;
+  }
+
+  #game-screen .board-arena {
+    width: 100%;
+    max-width: 96vw;
+    margin: 36px auto 44px;
+  }
+
+  #game-screen .board-frame {
+    padding: 7px;
+    border-radius: 13px;
+  }
+
+  #game-screen .btn-roll-edge {
+    padding: 7px 16px;
+    font-size: 13px;
+  }
+
+  #game-screen .piece.child {
+    width: 22px;
+    height: 22px;
+  }
+
+  #game-screen .piece.parent {
+    width: 30px;
+    height: 30px;
+  }
+
+  body.skin-coins-xmas .piece.child,
+  body.skin-coins-diwali .piece.child,
+  body.skin-coins-halloween .piece.child,
+  body.skin-coins-galaxy .piece.child,
+  body.skin-coins-royal .piece.child {
+    width: 22px;
+    height: 22px;
+  }
+
+  body.skin-coins-xmas .piece.parent,
+  body.skin-coins-diwali .piece.parent,
+  body.skin-coins-halloween .piece.parent,
+  body.skin-coins-galaxy .piece.parent,
+  body.skin-coins-royal .piece.parent {
+    width: 31px;
+    height: 31px;
+  }
+
+  body.skin-coins-xmas .piece::after,
+  body.skin-coins-diwali .piece::after,
+  body.skin-coins-halloween .piece::after {
+    font-size: 9px;
+    top: -8px;
+  }
+
+  body.skin-coins-xmas .piece.parent::after,
+  body.skin-coins-diwali .piece.parent::after,
+  body.skin-coins-halloween .piece.parent::after,
+  body.skin-coins-royal .piece.parent::after {
+    font-size: 12px;
+    top: -10px;
+  }
+
+  #game-screen .player-card {
+    padding: 8px 9px;
+    border-radius: 10px;
+  }
+
+  #game-screen .pc-name {
+    font-size: 12px;
+  }
+
+  #game-screen .pc-role,
+  #game-screen .mini-badge {
+    font-size: 9.5px;
+    padding: 1px 5px;
+  }
+
+  #game-screen .roller-panel {
+    padding: 10px;
+    gap: 8px;
+  }
+
+  #game-screen .token {
+    width: 36px;
+    height: 36px;
+    max-width: 40px;
+  }
+
+  #game-screen .roll-value {
+    font-size: 28px;
+  }
+
+  /* Lobby & Auth mobile tuning */
+  .lobby-content {
+    justify-content: flex-start;
+    padding: 16px 12px 20px;
+  }
+
+  .lobby-logo-area {
+    margin-bottom: 18px;
+  }
+
+  .lobby-board-logo {
+    width: 84px;
+    height: 84px;
+    border-radius: 18px;
+  }
+
+  .lk-topbar {
+    padding: 8px 10px;
+    padding-top: max(8px, env(safe-area-inset-top));
+    gap: 6px;
+  }
+
+  .lk-avatar-wrap {
+    width: 36px;
+    height: 36px;
+  }
+
+  .lk-top-icon {
+    width: 32px;
+    height: 32px;
+    font-size: 15px;
+  }
+
+  .lk-currency-pill {
+    height: 30px;
+    font-size: 11px;
+    gap: 3px;
+  }
+
+  .cur-plus {
+    width: 19px;
+    height: 19px;
+    font-size: 12px;
+  }
+
+  .modal-card {
+    padding: 16px 14px;
+    border-radius: 15px;
+    max-height: 90dvh;
+  }
+
+  .profile-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Very small phones (<= 390px) */
+@media (max-width: 390px) {
+  .lk-currency-pill b {
+    font-size: 10.5px;
+  }
+
+  .store-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-card {
+    padding: 18px 14px;
+  }
+
+  .hero-board-icon {
+    width: 64px;
+    height: 64px;
+  }
+
+  .hero-title-wrap h1 {
+    font-size: 20px;
+  }
+}
+
+/* Short mobile/tablet landscape screens */
+@media (max-height: 560px) and (orientation: landscape) {
+  .lobby-content {
+    justify-content: flex-start;
+    padding: 10px 14px;
+  }
+
+  .lobby-board-logo {
+    width: 62px;
+    height: 62px;
+    margin-bottom: 4px;
+  }
+
+  .lobby-logo-area {
+    margin-bottom: 12px;
+  }
+
+  .lobby-mode-cards {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .lk-mode-card {
+    padding: 12px 14px;
+  }
 }

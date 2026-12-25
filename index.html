@@ -61,6 +61,7 @@
 
   <!-- ================= SCREEN 2: LUDO KING STYLE LOBBY ================= -->
   <section id="lobby-screen" class="lobby-screen" hidden>
+    <div id="lobby-event-scene" class="event-scene" aria-hidden="true"></div>
     <div class="lobby-bg-pattern" aria-hidden="true"></div>
 
     <!-- Top Navigation Bar (All Ludo King features) -->
@@ -218,12 +219,25 @@
 
   <!-- ================= SCREEN 3: ACTIVE GAME BOARD ================= -->
   <div id="game-screen" class="app-shell" hidden>
+    <div id="game-event-scene" class="event-scene game-scene" aria-hidden="true"></div>
     <!-- Top Header -->
     <header class="top-bar">
       <div class="brand">
-        <button type="button" id="btn-back-lobby" class="btn-icon" title="Back to Home Lobby">
-          <span class="icon">←</span> Lobby
-        </button>
+        <div class="lobby-menu-wrap">
+          <button type="button" id="btn-back-lobby" class="btn-icon lobby-trigger" aria-haspopup="menu" aria-expanded="false" title="Lobby options">
+            <span class="icon">←</span> Lobby
+          </button>
+          <div id="lobby-dropdown" class="lobby-dropdown" role="menu" hidden>
+            <button type="button" id="btn-menu-leave-lobby" class="lobby-dd-item" role="menuitem">
+              <span class="dd-ico dd-blue">👥</span>
+              <span>Leave Lobby</span>
+            </button>
+            <button type="button" id="btn-menu-exit-home" class="lobby-dd-item" role="menuitem">
+              <span class="dd-ico dd-red">🚪</span>
+              <span>Exit to Home</span>
+            </button>
+          </div>
+        </div>
         <img src="icon.svg" alt="Ashta Chamma" class="brand-board-icon" />
         <div>
           <h1>Ashta Chamma</h1>
@@ -531,6 +545,37 @@
 
       <div class="modal-footer">
         <button id="btn-rules-ok" class="btn-primary-lg">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leave Lobby Modal (Choose which player leaves) -->
+  <div id="leave-lobby-modal" class="modal-backdrop" hidden>
+    <div class="modal-card lk-dialog-card">
+      <div class="modal-header rules-header">
+        <div>
+          <h2>👥 Leave Lobby</h2>
+          <p>Which player do you want to leave?</p>
+        </div>
+        <button id="btn-close-leave-lobby" class="btn-close" aria-label="Close">&times;</button>
+      </div>
+      <div id="leave-players-grid" class="leave-players-grid"></div>
+      <div class="modal-footer win-actions">
+        <button type="button" id="btn-leave-cancel" class="lk-dialog-btn-red">✕ Cancel</button>
+        <button type="button" id="btn-leave-confirm" class="lk-dialog-btn-gold">🚪 Leave</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Exit to Home Confirmation Modal -->
+  <div id="exit-home-modal" class="modal-backdrop" hidden>
+    <div class="modal-card lk-dialog-card exit-confirm-card">
+      <div class="exit-icon-badge" aria-hidden="true">🚪</div>
+      <h2>Exit Game?</h2>
+      <p>Are you sure you want to exit to home?</p>
+      <div class="modal-footer win-actions">
+        <button type="button" id="btn-exit-cancel" class="lk-dialog-btn-blue">✕ Cancel</button>
+        <button type="button" id="btn-exit-confirm" class="lk-dialog-btn-gold">🏠 Exit</button>
       </div>
     </div>
   </div>

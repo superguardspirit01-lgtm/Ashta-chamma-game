@@ -588,7 +588,7 @@
     if (active.isAI) {
       state.aiTimer = setTimeout(() => {
         if (state.phase === 'await_roll') handleRoll();
-      }, 1050);
+      }, 1350);
     }
   }
 
@@ -629,8 +629,7 @@
     rollBadgeEl.classList.remove('special');
     SoundFX.rollStart();
 
-    tokensEls.forEach(t => t.classList.add('rolling'));
-    // Toss 5 fair two-sided black/white tokens
+    // Toss 5 fair two-sided black/white tokens (no sideways 3D flip in sidebar tray)
     const sides = Array.from({ length: 5 }, () => Math.random() < 0.5); // true = white, false = black
     const whiteCount = sides.filter(Boolean).length;
     const roll = mapWhiteCountToRoll(whiteCount);
@@ -668,7 +667,7 @@
       } else {
         showToast(`${controlled.name} rolled ${roll.value} — need Chamma (4) or Ashta (8) to open.`);
         renderAll();
-        await sleep(950);
+        await sleep(1300);
         advanceTurn(false);
         return;
       }
@@ -698,7 +697,7 @@
       if (active.isAI) {
         state.aiTimer = setTimeout(() => {
           if (state.phase === 'await_roll') handleRoll();
-        }, 1050);
+        }, 1350);
       }
       return;
     }
@@ -723,7 +722,7 @@
       showToast(`${active.name}: No legal move for remaining roll(s) [${wasted}].`);
       addLog(`<strong>${active.name}</strong> could not use roll(s) <strong>${wasted}</strong>.`, active.color);
       renderAll();
-      await sleep(950);
+      await sleep(1300);
 
       if (state.pendingBonusRolls > 0) {
         state.pendingBonusRolls -= 1;
@@ -733,7 +732,7 @@
         if (active.isAI) {
           state.aiTimer = setTimeout(() => {
             if (state.phase === 'await_roll') handleRoll();
-          }, 1050);
+          }, 1350);
         }
       } else {
         advanceTurn(false);
@@ -759,7 +758,7 @@
           state.validMoves = computeValidMoves(controlled, bestChoice.rollEntry.value);
           executeMove(bestChoice.move);
         }
-      }, 1050);
+      }, 1350);
     } else if (state.rollQueue.length > 1) {
       showToast(`Pick any collected roll chip (${state.rollQueue.map(r => r.value).join(', ')}) and click a glowing piece.`);
     } else if (state.validMoves.length === 1) {
@@ -868,12 +867,12 @@
     const { piece, steps, targetStep, targetCoord, captures, reachesGoal } = move;
     const owner = state.players[piece.owner];
 
-    // Step-by-step hop along spiral path
+    // Step-by-step hop along spiral path (slower, clearly readable pace)
     for (let s = 1; s <= steps; s++) {
       piece.step += 1;
       SoundFX.step(s - 1);
       renderPieces();
-      await sleep(165);
+      await sleep(340);
     }
 
     // Consume the selected roll from the queue
@@ -905,7 +904,7 @@
     }
 
     renderAll();
-    await sleep(320);
+    await sleep(680);
 
     const winner = checkWinner();
     if (winner) {
@@ -928,7 +927,7 @@
       if (active.isAI) {
         state.aiTimer = setTimeout(() => {
           if (state.phase === 'await_roll') handleRoll();
-        }, 1050);
+        }, 1350);
       }
       return;
     }
@@ -1387,7 +1386,7 @@
       { left: `${route.mid[0]}%`,  top: `${route.mid[1] - 4}%`, opacity: 1, transform: `translate(-50%, -50%) scaleX(${scaleX}) rotate(-2deg) scale(1.06)`, offset: 0.68 },
       { left: `${route.to[0]}%`,   top: `${route.to[1]}%`,   opacity: 0.88, transform: `translate(-50%, -50%) scaleX(${scaleX}) rotate(3deg) scale(0.92)` }
     ], {
-      duration: 2600,
+      duration: 3000,
       easing: 'ease-in-out',
       fill: 'forwards'
     });
@@ -1844,24 +1843,186 @@
     if (btn) btn.textContent = snowEnabled ? 'On' : 'Off';
   }
 
+  const EVENT_SCENE_SVGS = {
+    xmas: `
+      <svg viewBox="0 0 1440 800" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="xmasSky" cx="50%" cy="22%" r="72%">
+            <stop offset="0%" stop-color="#19643a"/>
+            <stop offset="55%" stop-color="#0d3d23"/>
+            <stop offset="100%" stop-color="#071f13"/>
+          </radialGradient>
+          <linearGradient id="snowHillFar" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#dbeafe"/>
+            <stop offset="100%" stop-color="#93c5fd"/>
+          </linearGradient>
+          <linearGradient id="snowHillNear" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="100%" stop-color="#dbeafe"/>
+          </linearGradient>
+          <radialGradient id="lampGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fde047" stop-opacity="0.72"/>
+            <stop offset="45%" stop-color="#fb923c" stop-opacity="0.22"/>
+            <stop offset="100%" stop-color="#fb923c" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="1440" height="800" fill="url(#xmasSky)"/>
+        <!-- Soft Twinkling Bokeh & Stars -->
+        <g fill="#fef9c3">
+          <circle class="twinkle" cx="120" cy="110" r="2.2" style="animation-delay:0s"/>
+          <circle class="twinkle" cx="280" cy="180" r="1.8" style="animation-delay:.7s"/>
+          <circle class="twinkle" cx="460" cy="95" r="2.5" style="animation-delay:1.2s"/>
+          <circle class="twinkle" cx="690" cy="140" r="1.9" style="animation-delay:.3s"/>
+          <circle class="twinkle" cx="920" cy="88" r="2.4" style="animation-delay:1.5s"/>
+          <circle class="twinkle" cx="1160" cy="155" r="2.1" style="animation-delay:.9s"/>
+          <circle class="twinkle" cx="1320" cy="110" r="2.6" style="animation-delay:.4s"/>
+          <circle class="twinkle" cx="210" cy="310" r="1.7" style="animation-delay:1.1s"/>
+          <circle class="twinkle" cx="1240" cy="295" r="1.8" style="animation-delay:.6s"/>
+        </g>
+        <!-- Distant Pine Forest Silhouettes -->
+        <g fill="#0a2e1a" opacity="0.75">
+          <polygon points="80,690 120,520 160,690"/>
+          <polygon points="150,690 200,480 250,690"/>
+          <polygon points="240,690 285,545 330,690"/>
+          <polygon points="1110,690 1160,530 1210,690"/>
+          <polygon points="1200,690 1255,470 1310,690"/>
+          <polygon points="1290,690 1345,510 1400,690"/>
+        </g>
+        <!-- Far Snowy Hill -->
+        <path d="M0,695 Q360,625 720,680 T1440,665 L1440,800 L0,800 Z" fill="url(#snowHillFar)" opacity="0.82"/>
+        <!-- Wooden Fence Left & Right -->
+        <g fill="#6d4425" opacity="0.82">
+          <rect x="240" y="655" width="12" height="65" rx="3"/>
+          <rect x="300" y="660" width="12" height="60" rx="3"/>
+          <rect x="360" y="666" width="12" height="54" rx="3"/>
+          <rect x="225" y="674" width="165" height="9" rx="3"/>
+          <rect x="225" y="696" width="165" height="9" rx="3"/>
+          <rect x="1050" y="664" width="12" height="56" rx="3"/>
+          <rect x="1110" y="658" width="12" height="62" rx="3"/>
+          <rect x="1170" y="652" width="12" height="68" rx="3"/>
+          <rect x="1038" y="672" width="162" height="9" rx="3"/>
+          <rect x="1038" y="694" width="162" height="9" rx="3"/>
+        </g>
+        <!-- Warm Glowing Lamp Post -->
+        <circle cx="1165" cy="610" r="85" fill="url(#lampGlow)"/>
+        <rect x="1161" y="618" width="8" height="106" fill="#1e293b"/>
+        <path d="M1152,618 L1178,618 L1174,598 L1156,598 Z" fill="#fef08a" stroke="#1e293b" stroke-width="2.5"/>
+        <polygon points="1149,598 1181,598 1165,586" fill="#1e293b"/>
+        <!-- Foreground Soft Snowy Ground -->
+        <path d="M0,722 Q420,680 760,725 T1440,702 L1440,800 L0,800 Z" fill="url(#snowHillNear)"/>
+        <!-- Gift Boxes under Left Tree -->
+        <g transform="translate(86, 704)">
+          <rect x="0" y="14" width="38" height="32" rx="4" fill="#dc2626" stroke="#fff" stroke-width="1.5"/>
+          <rect x="16" y="14" width="6" height="32" fill="#fde047"/>
+          <rect x="0" y="27" width="38" height="6" fill="#fde047"/>
+          <rect x="44" y="6" width="32" height="40" rx="4" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
+          <rect x="57" y="6" width="6" height="40" fill="#dc2626"/>
+          <rect x="82" y="20" width="28" height="26" rx="4" fill="#16a34a" stroke="#fff" stroke-width="1.5"/>
+          <rect x="93" y="20" width="6" height="26" fill="#fde047"/>
+        </g>
+      </svg>
+    `,
+    diwali: `
+      <svg viewBox="0 0 1440 800" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="diwaliSky" cx="50%" cy="20%" r="72%">
+            <stop offset="0%" stop-color="#9333ea"/>
+            <stop offset="55%" stop-color="#581c87"/>
+            <stop offset="100%" stop-color="#22083d"/>
+          </radialGradient>
+          <radialGradient id="diwaliGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fde047" stop-opacity="0.5"/>
+            <stop offset="100%" stop-color="#f97316" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="1440" height="800" fill="url(#diwaliSky)"/>
+        <circle cx="240" cy="190" r="140" fill="url(#diwaliGlow)"/>
+        <circle cx="1200" cy="210" r="160" fill="url(#diwaliGlow)"/>
+        <path d="M0,710 Q360,665 720,705 T1440,685 L1440,800 L0,800 Z" fill="#3b0764" opacity="0.85"/>
+        <g class="twinkle" fill="#fde047">
+          <circle cx="240" cy="190" r="3"/><circle cx="275" cy="160" r="2.2"/><circle cx="205" cy="155" r="2.2"/>
+          <circle cx="1200" cy="210" r="3.2"/><circle cx="1240" cy="175" r="2.4"/><circle cx="1165" cy="172" r="2.4"/>
+        </g>
+      </svg>
+    `,
+    halloween: `
+      <svg viewBox="0 0 1440 800" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="hwSky" cx="50%" cy="18%" r="72%">
+            <stop offset="0%" stop-color="#6b21a8"/>
+            <stop offset="55%" stop-color="#271535"/>
+            <stop offset="100%" stop-color="#09090b"/>
+          </radialGradient>
+        </defs>
+        <rect width="1440" height="800" fill="url(#hwSky)"/>
+        <circle cx="1160" cy="165" r="76" fill="#fef08a" opacity="0.88"/>
+        <circle cx="1185" cy="150" r="68" fill="#4c1d95" opacity="0.22"/>
+        <path d="M0,700 Q340,640 720,695 T1440,670 L1440,800 L0,800 Z" fill="#18181b"/>
+      </svg>
+    `,
+    galaxy: `
+      <svg viewBox="0 0 1440 800" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="gxSky" cx="50%" cy="22%" r="75%">
+            <stop offset="0%" stop-color="#1d4ed8"/>
+            <stop offset="48%" stop-color="#1e1b4b"/>
+            <stop offset="100%" stop-color="#020617"/>
+          </radialGradient>
+          <radialGradient id="nebulaCyan" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.35"/>
+            <stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="nebulaPink" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#a855f7" stop-opacity="0.32"/>
+            <stop offset="100%" stop-color="#a855f7" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <rect width="1440" height="800" fill="url(#gxSky)"/>
+        <circle cx="310" cy="240" r="240" fill="url(#nebulaCyan)"/>
+        <circle cx="1130" cy="260" r="260" fill="url(#nebulaPink)"/>
+      </svg>
+    `,
+    royal: `
+      <svg viewBox="0 0 1440 800" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="rySky" cx="50%" cy="20%" r="72%">
+            <stop offset="0%" stop-color="#047857"/>
+            <stop offset="52%" stop-color="#064e3b"/>
+            <stop offset="100%" stop-color="#022c22"/>
+          </radialGradient>
+        </defs>
+        <rect width="1440" height="800" fill="url(#rySky)"/>
+        <path d="M0,715 Q360,670 720,710 T1440,685 L1440,800 L0,800 Z" fill="#022c22" opacity="0.88"/>
+      </svg>
+    `,
+    classic: ''
+  };
+
   function initSnowLayer() {
     const snowEl = document.getElementById('snow-layer');
     if (!snowEl) return;
     const theme = getActiveEventTheme();
     const art = EVENT_DECOR_ART[theme] || EVENT_DECOR_ART.classic;
 
-    // Update falling particles to match active event theme!
+    // Update rich atmospheric SVG scene on both Lobby & Active Game Screen!
+    const sceneSvg = EVENT_SCENE_SVGS[theme] || '';
+    const lobbySceneEl = document.getElementById('lobby-event-scene');
+    const gameSceneEl = document.getElementById('game-event-scene');
+    if (lobbySceneEl) lobbySceneEl.innerHTML = sceneSvg;
+    if (gameSceneEl) gameSceneEl.innerHTML = sceneSvg;
+
+    // Update falling particles with depth & soft glow to match active event theme!
     snowEl.innerHTML = '';
     if (art.glyphs.length > 0) {
-      for (let i = 0; i < 34; i++) {
+      for (let i = 0; i < 42; i++) {
         const flake = document.createElement('span');
-        flake.className = 'snowflake';
+        flake.className = `snowflake${i % 3 === 0 ? ' soft' : ''}`;
         flake.textContent = art.glyphs[i % art.glyphs.length];
         flake.style.left = `${(Math.random() * 100).toFixed(1)}%`;
-        flake.style.fontSize = `${(9 + Math.random() * 12).toFixed(1)}px`;
-        flake.style.animationDuration = `${(6 + Math.random() * 9).toFixed(2)}s`;
-        flake.style.animationDelay = `${(-Math.random() * 12).toFixed(2)}s`;
-        flake.style.setProperty('--snow-drift', `${((Math.random() - 0.5) * 90).toFixed(0)}px`);
+        flake.style.fontSize = `${(8 + Math.random() * 14).toFixed(1)}px`;
+        flake.style.animationDuration = `${(7 + Math.random() * 11).toFixed(2)}s`;
+        flake.style.animationDelay = `${(-Math.random() * 14).toFixed(2)}s`;
+        flake.style.setProperty('--snow-drift', `${((Math.random() - 0.5) * 110).toFixed(0)}px`);
         snowEl.appendChild(flake);
       }
     }
@@ -2306,8 +2467,92 @@
     });
   });
 
-  // Return to Lobby buttons
-  document.getElementById('btn-back-lobby').addEventListener('click', () => {
+  // Lobby Dropdown Menu + Leave Lobby & Exit Game? Modals (Image 4)
+  const btnBackLobby = document.getElementById('btn-back-lobby');
+  const lobbyDropdown = document.getElementById('lobby-dropdown');
+  const leaveLobbyModal = document.getElementById('leave-lobby-modal');
+  const leavePlayersGrid = document.getElementById('leave-players-grid');
+  const exitHomeModal = document.getElementById('exit-home-modal');
+  let selectedLeavePlayerId = null;
+
+  function closeLobbyDropdown() {
+    if (lobbyDropdown) lobbyDropdown.hidden = true;
+    if (btnBackLobby) {
+      btnBackLobby.classList.remove('open');
+      btnBackLobby.setAttribute('aria-expanded', 'false');
+    }
+  }
+
+  btnBackLobby.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const willOpen = lobbyDropdown.hidden;
+    lobbyDropdown.hidden = !willOpen;
+    btnBackLobby.classList.toggle('open', willOpen);
+    btnBackLobby.setAttribute('aria-expanded', String(willOpen));
+  });
+
+  document.addEventListener('click', (e) => {
+    if (lobbyDropdown && !lobbyDropdown.hidden && !e.target.closest('.lobby-menu-wrap')) {
+      closeLobbyDropdown();
+    }
+  });
+
+  // Menu item 1: Leave Lobby -> select which player wants to leave
+  document.getElementById('btn-menu-leave-lobby').addEventListener('click', () => {
+    closeLobbyDropdown();
+    const eligible = state.players.filter(p => p && !p.exited);
+    if (!eligible.length) return;
+    selectedLeavePlayerId = eligible.find(p => !p.isAI)?.id ?? eligible[0].id;
+    renderLeavePlayersGrid();
+    leaveLobbyModal.hidden = false;
+  });
+
+  function renderLeavePlayersGrid() {
+    leavePlayersGrid.innerHTML = '';
+    SEAT_META.forEach((meta, idx) => {
+      const player = state.players[idx];
+      const disabled = !player || player.exited || (state.mode === 'team');
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `leave-player-card${selectedLeavePlayerId === idx && !disabled ? ' selected' : ''}`;
+      card.disabled = disabled;
+      card.innerHTML = `
+        <span class="leave-dot" style="background:${meta.color};">${player && player.isAI ? '🤖' : ''}</span>
+        <span>${meta.name}</span>
+        <small style="opacity:0.75;">(${meta.seat})</small>
+      `;
+      if (!disabled) {
+        card.addEventListener('click', () => {
+          selectedLeavePlayerId = idx;
+          renderLeavePlayersGrid();
+        });
+      }
+      leavePlayersGrid.appendChild(card);
+    });
+  }
+
+  document.getElementById('btn-close-leave-lobby').addEventListener('click', () => { leaveLobbyModal.hidden = true; });
+  document.getElementById('btn-leave-cancel').addEventListener('click', () => { leaveLobbyModal.hidden = true; });
+  document.getElementById('btn-leave-confirm').addEventListener('click', () => {
+    leaveLobbyModal.hidden = true;
+    if (selectedLeavePlayerId === null) return;
+    const p = state.players[selectedLeavePlayerId];
+    if (!p || p.exited) return;
+    if (state.mode !== 'ffa') {
+      alert('Individual player leaving is only available in Individual (FFA) matches. Use "Exit to Home" to leave a Team Up match.');
+      return;
+    }
+    exitPlayerConfirmed(selectedLeavePlayerId);
+  });
+
+  // Menu item 2: Exit to Home -> confirmation dialog
+  document.getElementById('btn-menu-exit-home').addEventListener('click', () => {
+    closeLobbyDropdown();
+    exitHomeModal.hidden = false;
+  });
+  document.getElementById('btn-exit-cancel').addEventListener('click', () => { exitHomeModal.hidden = true; });
+  document.getElementById('btn-exit-confirm').addEventListener('click', () => {
+    exitHomeModal.hidden = true;
     clearAiTimer();
     winModal.hidden = true;
     showScreen('lobby');
@@ -2327,14 +2572,11 @@
     }
   });
 
-  // Allow a human player to exit mid-game ONLY in Individual (FFA) mode
-  function exitHumanPlayer(playerId) {
+  // Shared exit logic used by both the player card Exit button and the Leave Lobby modal
+  function exitPlayerConfirmed(playerId) {
     if (state.mode !== 'ffa' || state.phase === 'gameover' || state.phase === 'setup') return;
     const player = state.players[playerId];
-    if (!player || player.isAI || player.exited) return;
-
-    const ok = window.confirm(`${player.name} (${player.seat}): Exit this match? Your coins will be removed from the board.`);
-    if (!ok) return;
+    if (!player || player.exited) return;
 
     clearAiTimer();
     const wasActive = getActivePlayer() && getActivePlayer().id === playerId;
@@ -2352,8 +2594,8 @@
       }
     }
 
-    addLog(`<strong>${player.name}</strong> exited the match.`, player.color);
-    showToast(`${player.name} exited the match.`);
+    addLog(`<strong>${player.name}</strong> left the match.`, player.color);
+    showToast(`${player.name} left the match.`);
 
     // If only 1 player remains, they win automatically!
     if (state.turnOrder.length === 1) {
@@ -2371,6 +2613,16 @@
     if (wasActive && state.turnOrder.length > 1) {
       beginTurn();
     }
+  }
+
+  // Allow a human player to exit mid-game ONLY in Individual (FFA) mode
+  function exitHumanPlayer(playerId) {
+    if (state.mode !== 'ffa' || state.phase === 'gameover' || state.phase === 'setup') return;
+    const player = state.players[playerId];
+    if (!player || player.isAI || player.exited) return;
+    selectedLeavePlayerId = playerId;
+    renderLeavePlayersGrid();
+    leaveLobbyModal.hidden = false;
   }
 
   // Store skin filter tabs
