@@ -96,11 +96,21 @@
     aiTimer: null
   };
 
+  const PIECE_TYPES = [
+    { id: 'classic', label: '● Coin' },
+    { id: 'gift',    label: '🎁 Gift' },
+    { id: 'diya',    label: '🪔 Diya' },
+    { id: 'pumpkin', label: '🎃 Pumpkin' },
+    { id: 'plasma',  label: '◈ Plasma' },
+    { id: 'crown',   label: '👑 Crown' }
+  ];
+
   // Setup config defaults
   const setupConfig = {
     playScope: 'offline', // 'offline' | 'online'
     mode: 'ffa',          // 'ffa' | 'team'
-    seats: ['human', 'ai', 'ai', 'ai']
+    seats: ['human', 'ai', 'ai', 'ai'],
+    pieceTypes: ['gift', 'diya', 'crown', 'plasma']
   };
 
   // ---- Account & Lobby State (persisted locally via localStorage) ----
@@ -414,9 +424,54 @@
     return null;
   }
 
+  // Enforce unique piece shapes in Individual, and shared-per-team (unique across teams) in Team Up
+  function normalizePieceTypes() {
+    if (setupConfig.mode === 'team') {
+      const teamAPiece = setupConfig.pieceTypes[0] || 'gift';
+      let teamBPiece = setupConfig.pieceTypes[1] || 'diya';
+      if (teamBPiece === teamAPiece) {
+        const alt = PIECE_TYPES.find(p => p.id !== teamAPiece);
+        teamBPiece = alt ? alt.id : 'diya';
+      }
+      setupConfig.pieceTypes[0] = teamAPiece;
+      setupConfig.pieceTypes[2] = teamAPiece;
+      setupConfig.pieceTypes[1] = teamBPiece;
+      setupConfig.pieceTypes[3] = teamBPiece;
+    } else {
+      const used = new Set();
+      for (let i = 0; i < 4; i++) {
+        if (setupConfig.seats[i] === 'off') continue;
+        let cur = setupConfig.pieceTypes[i] || PIECE_TYPES[i].id;
+        if (used.has(cur)) {
+          const alt = PIECE_TYPES.find(p => !used.has(p.id));
+          if (alt) cur = alt.id;
+        }
+        setupConfig.pieceTypes[i] = cur;
+        used.add(cur);
+      }
+    }
+  }
+
   // ---- Setup Modal Logic ----
   function renderSetupSeats() {
+    const isOnline = setupConfig.playScope === 'online';
+    const isTeam = setupConfig.mode === 'team';
+
+    // Online mode is human-players ONLY (no bots!)
+    if (isOnline) {
+      for (let i = 0; i < 4; i++) {
+        if (setupConfig.seats[i] === 'ai') setupConfig.seats[i] = 'human';
+      }
+    }
+    if (isTeam) {
+      for (let i = 0; i < 4; i++) {
+        if (setupConfig.seats[i] === 'off') setupConfig.seats[i] = isOnline ? 'human' : 'ai';
+      }
+    }
+
+    normalizePieceTypes();
     seatsConfigEl.innerHTML = '';
+
     SEAT_META.forEach((meta, idx) => {
       const row = document.createElement('div');
       row.className = 'seat-row';
@@ -427,19 +482,67 @@
 
       const info = document.createElement('div');
       info.className = 'seat-info';
-      const teamLabel = setupConfig.mode === 'team'
-        ? ` • ${meta.team === 0 ? 'Team A (with ' + (idx === 0 ? 'Green' : 'Red') + ')' : 'Team B (with ' + (idx === 1 ? 'Yellow' : 'Blue') + ')'}`
+      const teamLabel = isTeam
+        ? ` • ${meta.team === 0 ? 'Team A (same piece)' : 'Team B (same piece)'}`
         : '';
       info.innerHTML = `<strong>${meta.name} (${meta.seat})</strong><span>3 Child + 1 Parent${teamLabel}</span>`;
 
+      const controls = document.createElement('div');
+      controls.className = 'seat-controls';
+
+      // Per-player moving piece type selector
+      const pieceSelect = document.createElement('select');
+      pieceSelect.className = 'seat-piece-select';
+      pieceSelect.title = isTeam
+        ? 'Team piece style (teammates share same type in their own color)'
+        : 'Choose unique moving piece type';
+
+      const takenByOthers = new Set();
+      if (isTeam) {
+        const otherTeamIdx = meta.team === 0 ? 1 : 0;
+        takenByOthers.add(setupConfig.pieceTypes[otherTeamIdx]);
+      } else {
+        for (let j = 0; j < 4; j++) {
+          if (j !== idx && setupConfig.seats[j] !== 'off') {
+            takenByOthers.add(setupConfig.pieceTypes[j]);
+          }
+        }
+      }
+
+      PIECE_TYPES.forEach(pt => {
+        const opt = document.createElement('option');
+        opt.value = pt.id;
+        const isTaken = takenByOthers.has(pt.id);
+        opt.textContent = isTaken ? `${pt.label} (taken)` : pt.label;
+        opt.disabled = isTaken;
+        if (setupConfig.pieceTypes[idx] === pt.id) opt.selected = true;
+        pieceSelect.appendChild(opt);
+      });
+      pieceSelect.disabled = setupConfig.seats[idx] === 'off';
+
+      pieceSelect.addEventListener('change', () => {
+        const chosen = pieceSelect.value;
+        setupConfig.pieceTypes[idx] = chosen;
+        if (isTeam) {
+          // Sync teammate automatically!
+          const mateIdx = (idx + 2) % 4;
+          setupConfig.pieceTypes[mateIdx] = chosen;
+        }
+        renderSetupSeats();
+      });
+
+      // Role selector (NO bots allowed in Online mode!)
       const select = document.createElement('select');
       select.className = 'seat-select';
-      const options = setupConfig.mode === 'team'
-        ? [['human', 'Human'], ['ai', 'Bot (AI)']]
-        : [['human', 'Human'], ['ai', 'Bot (AI)'], ['off', 'Disabled']];
-
-      if (setupConfig.mode === 'team' && setupConfig.seats[idx] === 'off') {
-        setupConfig.seats[idx] = 'ai';
+      let options;
+      if (isOnline) {
+        options = isTeam
+          ? [['human', 'Player']]
+          : [['human', 'Player'], ['off', 'Empty']];
+      } else {
+        options = isTeam
+          ? [['human', 'Human'], ['ai', 'Bot (AI)']]
+          : [['human', 'Human'], ['ai', 'Bot (AI)'], ['off', 'Disabled']];
       }
 
       options.forEach(([val, label]) => {
@@ -452,15 +555,23 @@
 
       select.addEventListener('change', () => {
         setupConfig.seats[idx] = select.value;
+        renderSetupSeats();
       });
 
-      row.append(dot, info, select);
+      controls.append(pieceSelect, select);
+      row.append(dot, info, controls);
       seatsConfigEl.appendChild(row);
     });
 
-    modeNoteEl.textContent = setupConfig.mode === 'team'
-      ? '4 players required. Opposite players team up (Red + Green vs Blue + Yellow). Once you finish all 4 pieces, you roll & move your teammate’s pieces!'
-      : 'Choose 2 to 4 active players. First to move all 4 pieces (3 Child + 1 Parent) into the center X box wins.';
+    if (isOnline && isTeam) {
+      modeNoteEl.textContent = 'Online Team Up: 4 human players only (no bots). Opposite teammates share the same piece style in their own color!';
+    } else if (isOnline) {
+      modeNoteEl.textContent = 'Online Individual: Human players only (no bots). Every player uses a unique moving piece style!';
+    } else if (isTeam) {
+      modeNoteEl.textContent = 'Team Up (2 vs 2): Teammates share the same piece style in their own color. Opposite seats pair up!';
+    } else {
+      modeNoteEl.textContent = 'Choose 2 to 4 players. Every player picks a unique moving piece style!';
+    }
   }
 
   document.querySelectorAll('#mode-selector .seg-btn').forEach(btn => {
@@ -509,7 +620,8 @@
 
       const player = {
         ...meta,
-        isAI: seatType === 'ai',
+        isAI: setupConfig.playScope === 'online' ? false : seatType === 'ai',
+        pieceType: setupConfig.pieceTypes[idx] || 'classic',
         hasOpened: false,
         pieces: [
           { id: `p${idx}-parent`, owner: idx, type: 'parent', label: '★', step: 0, finished: false },
@@ -1632,11 +1744,13 @@
       list.forEach((pc, idx) => {
         activeIds.add(pc.id);
         let el = document.getElementById(`coin-${pc.id}`);
+        const ownerObj = state.players[pc.owner];
+        const shapeClass = ownerObj && ownerObj.pieceType ? `shape-${ownerObj.pieceType}` : 'shape-classic';
         if (!el) {
           el = document.createElement('button');
           el.type = 'button';
           el.id = `coin-${pc.id}`;
-          el.className = `piece p${pc.owner} ${pc.type}`;
+          el.className = `piece p${pc.owner} ${pc.type} ${shapeClass}`;
           const glyph = document.createElement('span');
           glyph.className = 'piece-glyph';
           glyph.textContent = pc.label;
@@ -1674,8 +1788,7 @@
         el.style.setProperty('--piece-scale', scale);
 
         const move = movableMap.get(pc.id);
-        el.classList.toggle('movable', Boolean(move));
-        el.classList.toggle('finished', pc.finished);
+        el.className = `piece p${pc.owner} ${pc.type} ${shapeClass}${move ? ' movable' : ''}${pc.finished ? ' finished' : ''}`;
 
         const roleText = pc.type === 'parent' ? 'Parent (moves val÷2, kills Parent)' : `Child ${pc.label} (kills Child)`;
         el.title = move
@@ -2039,6 +2152,7 @@
     }
 
     applySnowSetting();
+    SoundFX.setEventMusic(theme);
   }
 
   function renderAvatarContent(container, photoUrl, emoji) {
@@ -2354,6 +2468,7 @@
       saveUser();
     }
     applySnowSetting();
+    SoundFX.setEventMusic(theme);
   });
 
   // Christmas Bundle purchase (unlocks & equips all 4 Christmas skins at a discount!)
@@ -2608,8 +2723,9 @@
     showScreen('lobby');
   });
 
-  // Global menu click sound for every button/tab across the app
+  // Global menu click sound + unlock ambient event music on first interaction
   document.addEventListener('click', (e) => {
+    SoundFX.unlockMusic();
     const clickable = e.target.closest('button, .auth-tab, .lk-nav-btn, .seg-btn, .queue-chip, .avatar-option');
     if (clickable && !clickable.disabled && clickable.id !== 'btn-roll-floating' && !clickable.classList.contains('piece')) {
       SoundFX.click();
