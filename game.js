@@ -109,9 +109,17 @@
   const setupConfig = {
     playScope: 'offline', // 'offline' | 'online'
     mode: 'ffa',          // 'ffa' | 'team'
+    playerCount: 4,       // 2 | 3 | 4 (Individual only)
     seats: ['human', 'ai', 'ai', 'ai'],
+    names: ['Red', 'Blue', 'Green', 'Yellow'],
     pieceTypes: ['gift', 'diya', 'crown', 'plasma']
   };
+
+  function getActiveSeatsForCount(count) {
+    if (count === 2) return [0, 2]; // Opposite seats: Red (South) & Green (North)
+    if (count === 3) return [0, 1, 2]; // Red, Blue, Green
+    return [0, 1, 2, 3]; // All 4 seats
+  }
 
   // ---- Account & Lobby State (persisted locally via localStorage) ----
   const STORAGE_KEY = 'ashta_chamma_user_v1';
@@ -456,23 +464,151 @@
   function renderSetupSeats() {
     const isOnline = setupConfig.playScope === 'online';
     const isTeam = setupConfig.mode === 'team';
+    const countSection = document.getElementById('player-count-section');
+    const seatsSection = document.getElementById('seats-section');
+    const seatsLabel = document.getElementById('seats-section-label');
 
-    // Online mode is human-players ONLY (no bots!)
-    if (isOnline) {
-      for (let i = 0; i < 4; i++) {
-        if (setupConfig.seats[i] === 'ai') setupConfig.seats[i] = 'human';
+    // Sync active seat states based on 2P/3P/4P in Individual mode or all 4 in Team Up
+    const activeIds = isTeam ? [0, 1, 2, 3] : getActiveSeatsForCount(setupConfig.playerCount);
+    for (let i = 0; i < 4; i++) {
+      if (!activeIds.includes(i)) {
+        setupConfig.seats[i] = 'off';
+      } else if (setupConfig.seats[i] === 'off') {
+        setupConfig.seats[i] = (i === 0 || isOnline) ? 'human' : 'ai';
+      }
+      if (isOnline && activeIds.includes(i)) {
+        setupConfig.seats[i] = 'human'; // NO bots in Online mode!
       }
     }
-    if (isTeam) {
-      for (let i = 0; i < 4; i++) {
-        if (setupConfig.seats[i] === 'off') setupConfig.seats[i] = isOnline ? 'human' : 'ai';
-      }
-    }
+
+    // Update 2P / 3P / 4P row visibility & active button
+    if (countSection) countSection.hidden = isTeam;
+    document.querySelectorAll('#player-count-selector .pc-btn').forEach(b => {
+      b.classList.toggle('active', Number(b.dataset.count) === setupConfig.playerCount);
+    });
 
     normalizePieceTypes();
     seatsConfigEl.innerHTML = '';
 
-    SEAT_META.forEach((meta, idx) => {
+    // 1. ONLINE + INDIVIDUAL: Show ONLY the 2P/3P/4P row (usernames come from accounts, no seat menu!)
+    if (isOnline && !isTeam) {
+      if (seatsSection) seatsSection.hidden = true;
+      modeNoteEl.textContent = `Online ${setupConfig.playerCount}P Match — Human players only (usernames shown automatically).`;
+      return;
+    }
+
+    if (seatsSection) seatsSection.hidden = false;
+
+    // 2. TEAM UP (2 vs 2): Show visual TEAM A vs TEAM B pairing layout (matching reference image!)
+    if (isTeam) {
+      if (seatsLabel) seatsLabel.textContent = 'Teams (Opposite seats pair together)';
+      const vsWrap = document.createElement('div');
+      vsWrap.className = 'team-vs-board';
+
+      function buildTeamBand(teamId, badgeClass, title, seatIds) {
+        const band = document.createElement('div');
+        band.className = 'team-band';
+
+        const badgeCol = document.createElement('div');
+        badgeCol.className = 'team-badge-col';
+        const circle = document.createElement('div');
+        circle.className = `team-circle-badge ${badgeClass}`;
+        circle.innerHTML = `<span>TEAM<strong>${title}</strong></span>`;
+
+        // Shared team piece selector
+        const pieceSel = document.createElement('select');
+        pieceSel.className = 'seat-piece-select';
+        pieceSel.title = `Team ${title} piece style`;
+        const otherTeamPiece = setupConfig.pieceTypes[teamId === 0 ? 1 : 0];
+        PIECE_TYPES.forEach(pt => {
+          const opt = document.createElement('option');
+          opt.value = pt.id;
+          const isTaken = pt.id === otherTeamPiece;
+          opt.textContent = isTaken ? `${pt.label} (taken)` : pt.label;
+          opt.disabled = isTaken;
+          if (setupConfig.pieceTypes[seatIds[0]] === pt.id) opt.selected = true;
+          pieceSel.appendChild(opt);
+        });
+        pieceSel.addEventListener('change', () => {
+          seatIds.forEach(id => { setupConfig.pieceTypes[id] = pieceSel.value; });
+          renderSetupSeats();
+        });
+        badgeCol.append(circle, pieceSel);
+
+        const membersCol = document.createElement('div');
+        membersCol.className = 'team-members-col';
+        seatIds.forEach(seatId => {
+          const meta = SEAT_META[seatId];
+          const pill = document.createElement('div');
+          pill.className = 'team-member-pill';
+
+          const dot = document.createElement('span');
+          dot.className = 'tm-dot';
+          dot.style.background = meta.color;
+
+          if (isOnline) {
+            const ro = document.createElement('span');
+            ro.className = 'tm-name-ro';
+            ro.textContent = seatId === 0 && currentUser ? currentUser.name : `${meta.name} (Online Player)`;
+            const tag = document.createElement('span');
+            tag.style.fontSize = '10.5px';
+            tag.style.fontWeight = '700';
+            tag.style.color = '#475569';
+            tag.textContent = meta.seat;
+            pill.append(dot, ro, tag);
+          } else {
+            const nameInput = document.createElement('input');
+            nameInput.type = 'text';
+            nameInput.maxLength = 16;
+            nameInput.value = setupConfig.names[seatId] || meta.name;
+            nameInput.placeholder = `${meta.name} (${meta.seat})`;
+            nameInput.addEventListener('input', () => {
+              setupConfig.names[seatId] = nameInput.value.trim() || meta.name;
+            });
+
+            const roleSel = document.createElement('select');
+            roleSel.className = 'seat-select';
+            [['human', 'Human'], ['ai', 'Bot']].forEach(([val, lbl]) => {
+              const opt = document.createElement('option');
+              opt.value = val;
+              opt.textContent = lbl;
+              if (setupConfig.seats[seatId] === val) opt.selected = true;
+              roleSel.appendChild(opt);
+            });
+            roleSel.addEventListener('change', () => {
+              setupConfig.seats[seatId] = roleSel.value;
+            });
+
+            pill.append(dot, nameInput, roleSel);
+          }
+          membersCol.appendChild(pill);
+        });
+
+        band.append(badgeCol, membersCol);
+        return band;
+      }
+
+      const divider = document.createElement('div');
+      divider.className = 'team-vs-divider';
+      divider.innerHTML = '<span class="vs-orb">VS</span>';
+
+      vsWrap.append(
+        buildTeamBand(0, 'team-a', 'A', [0, 2]),
+        divider,
+        buildTeamBand(1, 'team-b', 'B', [1, 3])
+      );
+      seatsConfigEl.appendChild(vsWrap);
+
+      modeNoteEl.textContent = isOnline
+        ? 'Online Team Up (2 vs 2): Human players only. Teammates share the same piece style in their own color!'
+        : 'Team Up (2 vs 2): Edit player names below. Red + Green (Team A) vs Blue + Yellow (Team B)!';
+      return;
+    }
+
+    // 3. OFFLINE + INDIVIDUAL: Show editable seat menu ONLY for the selected 2P / 3P / 4P players
+    if (seatsLabel) seatsLabel.textContent = `Players (${setupConfig.playerCount}P) — Customize Name, Piece & Role`;
+    activeIds.forEach(idx => {
+      const meta = SEAT_META[idx];
       const row = document.createElement('div');
       row.className = 'seat-row';
 
@@ -482,32 +618,29 @@
 
       const info = document.createElement('div');
       info.className = 'seat-info';
-      const teamLabel = isTeam
-        ? ` • ${meta.team === 0 ? 'Team A (same piece)' : 'Team B (same piece)'}`
-        : '';
-      info.innerHTML = `<strong>${meta.name} (${meta.seat})</strong><span>3 Child + 1 Parent${teamLabel}</span>`;
+      const nameInput = document.createElement('input');
+      nameInput.type = 'text';
+      nameInput.className = 'seat-name-input';
+      nameInput.maxLength = 16;
+      nameInput.value = setupConfig.names[idx] || meta.name;
+      nameInput.placeholder = `${meta.name} (${meta.seat})`;
+      nameInput.addEventListener('input', () => {
+        setupConfig.names[idx] = nameInput.value.trim() || meta.name;
+      });
+      const sub = document.createElement('span');
+      sub.textContent = `${meta.seat} • 3 Child + 1 Parent`;
+      info.append(nameInput, sub);
 
       const controls = document.createElement('div');
       controls.className = 'seat-controls';
 
-      // Per-player moving piece type selector
       const pieceSelect = document.createElement('select');
       pieceSelect.className = 'seat-piece-select';
-      pieceSelect.title = isTeam
-        ? 'Team piece style (teammates share same type in their own color)'
-        : 'Choose unique moving piece type';
-
+      pieceSelect.title = 'Choose unique moving piece type';
       const takenByOthers = new Set();
-      if (isTeam) {
-        const otherTeamIdx = meta.team === 0 ? 1 : 0;
-        takenByOthers.add(setupConfig.pieceTypes[otherTeamIdx]);
-      } else {
-        for (let j = 0; j < 4; j++) {
-          if (j !== idx && setupConfig.seats[j] !== 'off') {
-            takenByOthers.add(setupConfig.pieceTypes[j]);
-          }
-        }
-      }
+      activeIds.forEach(j => {
+        if (j !== idx) takenByOthers.add(setupConfig.pieceTypes[j]);
+      });
 
       PIECE_TYPES.forEach(pt => {
         const opt = document.createElement('option');
@@ -518,44 +651,23 @@
         if (setupConfig.pieceTypes[idx] === pt.id) opt.selected = true;
         pieceSelect.appendChild(opt);
       });
-      pieceSelect.disabled = setupConfig.seats[idx] === 'off';
 
       pieceSelect.addEventListener('change', () => {
-        const chosen = pieceSelect.value;
-        setupConfig.pieceTypes[idx] = chosen;
-        if (isTeam) {
-          // Sync teammate automatically!
-          const mateIdx = (idx + 2) % 4;
-          setupConfig.pieceTypes[mateIdx] = chosen;
-        }
+        setupConfig.pieceTypes[idx] = pieceSelect.value;
         renderSetupSeats();
       });
 
-      // Role selector (NO bots allowed in Online mode!)
       const select = document.createElement('select');
       select.className = 'seat-select';
-      let options;
-      if (isOnline) {
-        options = isTeam
-          ? [['human', 'Player']]
-          : [['human', 'Player'], ['off', 'Empty']];
-      } else {
-        options = isTeam
-          ? [['human', 'Human'], ['ai', 'Bot (AI)']]
-          : [['human', 'Human'], ['ai', 'Bot (AI)'], ['off', 'Disabled']];
-      }
-
-      options.forEach(([val, label]) => {
+      [['human', 'Human'], ['ai', 'Bot (AI)']].forEach(([val, label]) => {
         const opt = document.createElement('option');
         opt.value = val;
         opt.textContent = label;
         if (setupConfig.seats[idx] === val) opt.selected = true;
         select.appendChild(opt);
       });
-
       select.addEventListener('change', () => {
         setupConfig.seats[idx] = select.value;
-        renderSetupSeats();
       });
 
       controls.append(pieceSelect, select);
@@ -563,16 +675,16 @@
       seatsConfigEl.appendChild(row);
     });
 
-    if (isOnline && isTeam) {
-      modeNoteEl.textContent = 'Online Team Up: 4 human players only (no bots). Opposite teammates share the same piece style in their own color!';
-    } else if (isOnline) {
-      modeNoteEl.textContent = 'Online Individual: Human players only (no bots). Every player uses a unique moving piece style!';
-    } else if (isTeam) {
-      modeNoteEl.textContent = 'Team Up (2 vs 2): Teammates share the same piece style in their own color. Opposite seats pair up!';
-    } else {
-      modeNoteEl.textContent = 'Choose 2 to 4 players. Every player picks a unique moving piece style!';
-    }
+    modeNoteEl.textContent = `Offline ${setupConfig.playerCount}P Match: Give each player a name and a unique piece style!`;
   }
+
+  // 2P / 3P / 4P row button wiring
+  document.querySelectorAll('#player-count-selector .pc-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      setupConfig.playerCount = Number(btn.dataset.count);
+      renderSetupSeats();
+    });
+  });
 
   document.querySelectorAll('#mode-selector .seg-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -618,8 +730,13 @@
       const seatType = setupConfig.seats[idx];
       if (seatType === 'off') return;
 
+      const customName = setupConfig.playScope === 'online'
+        ? (idx === 0 && currentUser ? currentUser.name : meta.name)
+        : (setupConfig.names[idx] || meta.name);
+
       const player = {
         ...meta,
+        name: customName,
         isAI: setupConfig.playScope === 'online' ? false : seatType === 'ai',
         pieceType: setupConfig.pieceTypes[idx] || 'classic',
         hasOpened: false,

@@ -4069,3 +4069,215 @@ body .piece.shape-crown.parent::after { font-size: 15px; top: -13px; }
     justify-content: flex-end;
   }
 }
+
+/* ================= 2P / 3P / 4P PLAYER COUNT ROW ================= */
+.player-count-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  background: #171310;
+  padding: 5px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+}
+
+.pc-btn {
+  border: 1.5px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 10px 8px;
+  border-radius: 9px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.12s;
+}
+
+.pc-btn:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.pc-btn.active {
+  background: linear-gradient(180deg, #ffd966, #d99518);
+  color: #1f1404;
+  border-color: #ffe8a3;
+  box-shadow: 0 4px 12px rgba(229, 179, 79, 0.35);
+}
+
+/* Editable Player Name Input (Offline Mode Only) */
+.seat-name-input {
+  width: 100%;
+  background: #14100d;
+  border: 1.5px dashed rgba(244, 198, 79, 0.55);
+  border-radius: 8px;
+  padding: 5px 8px;
+  color: #fff8e7;
+  font-size: 13px;
+  font-weight: 700;
+  outline: none;
+  margin-bottom: 2px;
+}
+
+.seat-name-input:focus {
+  border-style: solid;
+  border-color: #ffd866;
+  background: #1d1712;
+}
+
+/* ================= TEAM A vs TEAM B VISUAL CARD (MATCHING IMAGE 2) ================= */
+.team-vs-board {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 12px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(14, 58, 138, 0.88), rgba(7, 29, 78, 0.94));
+  border: 2px solid #f4c64f;
+  box-shadow: inset 0 2px 10px rgba(255, 255, 255, 0.1), 0 8px 22px rgba(0, 0, 0, 0.35);
+}
+
+.team-band {
+  display: grid;
+  grid-template-columns: 74px 1fr;
+  gap: 10px;
+  align-items: center;
+}
+
+.team-badge-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.team-circle-badge {
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-weight: 900;
+  font-size: 12px;
+  line-height: 1.05;
+  letter-spacing: 0.4px;
+  color: #fff;
+  border: 3px solid #fff;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.4);
+}
+
+.team-circle-badge.team-a {
+  background: radial-gradient(circle at 35% 30%, #ef4444, #16a34a);
+}
+
+.team-circle-badge.team-b {
+  background: radial-gradient(circle at 35% 30%, #3b82f6, #eab308);
+}
+
+.team-circle-badge strong {
+  display: block;
+  font-size: 18px;
+}
+
+.team-members-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.team-member-pill {
+  display: grid;
+  grid-template-columns: 20px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  background: #ffffff;
+  border: 2px dashed #1e3a8a;
+  border-radius: 11px;
+  padding: 6px 9px;
+  color: #111827;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2);
+}
+
+.team-member-pill .tm-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+.team-member-pill input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: #0f172a;
+  font-size: 13.5px;
+  font-weight: 800;
+  outline: none;
+}
+
+.team-member-pill .tm-name-ro {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.team-member-pill .seat-select {
+  background: #f1f5f9;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+  padding: 3px 6px;
+  font-size: 11.5px;
+}
+
+.team-vs-divider {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 2px 0;
+}
+
+.team-vs-divider::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #f4c64f, #fde047, #f4c64f, transparent);
+  border-radius: 99px;
+}
+
+.vs-orb {
+  position: relative;
+  z-index: 1;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #1e3a8a, #091d4a);
+  border: 3px solid #fde047;
+  color: #fff;
+  font-weight: 900;
+  font-size: 15px;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 16px rgba(253, 224, 71, 0.75);
+}
+
+@media (max-width: 480px) {
+  .team-band {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+  .team-badge-col {
+    flex-direction: row;
+  }
+  .team-circle-badge {
+    width: 52px;
+    height: 52px;
+  }
+  .team-members-col {
+    width: 100%;
+  }
+}

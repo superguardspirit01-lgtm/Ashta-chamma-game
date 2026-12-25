@@ -381,8 +381,18 @@
         <p class="mode-note">Share this code with friends or press <strong>Start Game</strong> for instant matchmaking.</p>
       </div>
 
-      <div class="setup-section">
-        <label class="field-label">Players (Opposite seats pair up in Team Up)</label>
+      <!-- Player Count Row (2P, 3P, 4P) — hidden in Team Up mode -->
+      <div class="setup-section" id="player-count-section">
+        <label class="field-label">Select Players</label>
+        <div class="player-count-row" id="player-count-selector">
+          <button type="button" class="pc-btn" data-count="2">2P</button>
+          <button type="button" class="pc-btn" data-count="3">3P</button>
+          <button type="button" class="pc-btn active" data-count="4">4P</button>
+        </div>
+      </div>
+
+      <div class="setup-section" id="seats-section">
+        <label class="field-label" id="seats-section-label">Players</label>
         <div id="seats-config" class="seats-config"></div>
       </div>
 
