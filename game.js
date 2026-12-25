@@ -81,6 +81,7 @@
   const state = {
     playScope: 'offline', // 'offline' | 'online'
     mode: 'ffa', // 'ffa' | 'team'
+    matchSeq: 0, // generation token to cancel stale AI timers/animations
     players: [],
     turnOrder: [],
     turnIndex: 0,
@@ -180,16 +181,22 @@
   function loadUser() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw);
-    } catch (_) {}
-    return null;
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return null;
+      return parsed;
+    } catch (_) {
+      return null;
+    }
   }
 
   function saveUser() {
     if (!currentUser) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(currentUser));
-    } catch (_) {}
+    } catch (_) {
+      // Storage full or restricted — keep running cleanly in memory
+    }
   }
 
   // ---- Screen / Modal References ----
@@ -347,10 +354,29 @@
     toastEl.textContent = msg;
   }
 
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function todayDateKey() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
   function addLog(msg, color = '#e5b34f') {
     const li = document.createElement('li');
     li.style.setProperty('--log-color', color);
-    li.innerHTML = msg;
+    // Safe plain-text rendering to eliminate HTML/script injection risk
+    const plain = String(msg ?? '').replace(/<[^>]*>/g, '');
+    li.textContent = plain;
     gameLogEl.prepend(li);
     while (gameLogEl.children.length > 35) {
       gameLogEl.lastElementChild.remove();
@@ -762,6 +788,7 @@
   // ---- Start Match ----
   function startNewMatch() {
     clearAiTimer();
+    state.matchSeq += 1;
     state.playScope = setupConfig.playScope || 'offline';
     state.mode = setupConfig.mode;
     syncLobbyButtonForScope();
@@ -869,8 +896,9 @@
     renderAll();
 
     if (active.isAI) {
+      const mySeq = state.matchSeq;
       state.aiTimer = setTimeout(() => {
-        if (state.phase === 'await_roll') handleRoll();
+        if (state.matchSeq === mySeq && state.phase === 'await_roll') handleRoll();
       }, 1350);
     }
   }
@@ -889,13 +917,32 @@
   }
 
   function finishMatch(winner) {
+    if (state.phase === 'gameover') return; // Prevent duplicate stats/reward grants!
     clearAiTimer();
+    state.matchSeq += 1;
     state.phase = 'gameover';
     SoundFX.win();
+
+    let rewardText = '';
+    if (currentUser) {
+      currentUser.matches = (Number(currentUser.matches) || 0) + 1;
+      const localWon =
+        (winner.type === 'player' && winner.player && !winner.player.isAI && winner.player.id === 0) ||
+        (winner.type === 'team' && winner.teamId === 0 && state.players[0] && !state.players[0].isAI);
+      const coinsEarned = localWon ? 250 : 50;
+      if (localWon) {
+        currentUser.wins = (Number(currentUser.wins) || 0) + 1;
+      }
+      currentUser.coins = (Number(currentUser.coins) || 0) + coinsEarned;
+      saveUser();
+      syncLobbyUI();
+      rewardText = ` (+${coinsEarned} coins earned!)`;
+    }
+
     document.getElementById('win-title').textContent = winner.title;
-    document.getElementById('win-subtitle').textContent = winner.subtitle;
+    document.getElementById('win-subtitle').textContent = `${winner.subtitle}${rewardText}`;
     winModal.hidden = false;
-    addLog(`<strong>${winner.title}</strong>`, '#e5b34f');
+    addLog(winner.title, '#e5b34f');
     renderAll();
   }
 
@@ -907,6 +954,7 @@
     if (!active || !controlled) return;
 
     state.phase = 'rolling';
+    const mySeq = state.matchSeq;
     rollBadgeEl.textContent = 'Rolling…';
     rollBadgeEl.classList.remove('special');
     renderRollButton();
@@ -919,6 +967,7 @@
 
     // Animate throwing hand & 5 tokens flying from the active player's start checkpoint onto the board!
     await playBoardThrowAnimation(active.id, sides);
+    if (state.matchSeq !== mySeq) return; // Abort if player exited or started a new match
     lastSidesByPlayer[active.id] = sides;
 
     tokensEls.forEach((t, i) => {
@@ -1059,7 +1108,7 @@
   }
 
   function selectQueuedRoll(rollId) {
-    if (state.phase !== 'await_move' || !state.showMoves) return;
+    if (state.phase !== 'await_move') return;
     const active = getActivePlayer();
     const controlled = getControlledPlayer(active);
     if (!active || active.isAI || !controlled) return;
@@ -1142,7 +1191,8 @@
 
   // ---- Execute Animated Move ----
   async function executeMove(move) {
-    if (state.phase !== 'await_move' || !state.showMoves) return;
+    if (state.phase !== 'await_move') return;
+    const mySeq = state.matchSeq;
     state.phase = 'animating';
     state.validMoves = [];
     state.hoveredPieceId = null;
@@ -1153,11 +1203,13 @@
 
     // Step-by-step hop along spiral path (slower, clearly readable pace)
     for (let s = 1; s <= steps; s++) {
+      if (state.matchSeq !== mySeq) return;
       piece.step += 1;
       SoundFX.step(s - 1);
       renderPieces();
       await sleep(340);
     }
+    if (state.matchSeq !== mySeq) return;
 
     // Consume the selected roll from the queue
     const usedIdx = state.rollQueue.findIndex(r => r.id === state.selectedRollId);
@@ -1858,7 +1910,7 @@
         <div class="pc-top">
           <div class="pc-name-wrap">
             <span class="pc-swatch"></span>
-            <span class="pc-name">${player.name} (${player.seat})</span>
+            <span class="pc-name">${escapeHtml(player.name)} (${escapeHtml(player.seat)})</span>
           </div>
           <div style="display:flex;align-items:center;gap:5px;">
             ${exitBtnHtml}
@@ -2136,12 +2188,22 @@
   }
 
   function ensureUserDefaults(user) {
-    if (!user) return null;
+    if (!user || typeof user !== 'object') return null;
     if (!Array.isArray(user.ownedSkins)) user.ownedSkins = [...DEFAULT_OWNED_SKINS];
-    if (!user.equipped) user.equipped = { ...DEFAULT_EQUIPPED };
+    if (!user.equipped || typeof user.equipped !== 'object') user.equipped = { ...DEFAULT_EQUIPPED };
     if (typeof user.snowEnabled === 'boolean') snowEnabled = user.snowEnabled;
     if (!user.avatar) user.avatar = '👑';
     if (!Array.isArray(user.friends)) user.friends = [...DEFAULT_FRIENDS];
+    if (typeof user.matches !== 'number' || !Number.isFinite(user.matches)) user.matches = 0;
+    if (typeof user.wins !== 'number' || !Number.isFinite(user.wins)) user.wins = 0;
+    if (typeof user.coins !== 'number' || !Number.isFinite(user.coins)) user.coins = 10050;
+    if (typeof user.gems !== 'number' || !Number.isFinite(user.gems)) user.gems = 50;
+    if (typeof user.signedIn !== 'boolean') user.signedIn = true;
+    // Migrate legacy permanent boolean dailyClaimed -> date string (resets automatically next day!)
+    if (!user.dailyClaimDate && user.dailyClaimed === true) {
+      user.dailyClaimDate = todayDateKey();
+    }
+    delete user.dailyClaimed;
 
     // Auto-grant full event pack for any event skin the player already purchased!
     const ownedSnapshot = [...user.ownedSkins];
@@ -2444,6 +2506,7 @@
     if (movesBtn) movesBtn.textContent = state.showMoves ? 'On' : 'Off';
     applyEquippedSkins();
     initSnowLayer();
+    if (typeof syncDailyBonusButton === 'function') syncDailyBonusButton();
     renderStoreSkins();
     renderFriendsList();
   }
@@ -2560,23 +2623,37 @@
     const listEl = document.getElementById('friends-list');
     if (!listEl || !currentUser) return;
     const friends = currentUser.friends || DEFAULT_FRIENDS;
-    listEl.innerHTML = friends.map(f => `
-      <li class="friend-row">
-        <div class="friend-info">
-          <span class="lk-avatar" style="font-size:20px;">👤</span>
-          <div>
-            <strong>${f.name}</strong>
-            <span class="friend-status ${f.status === 'online' ? 'online' : ''}">
-              ${f.status === 'online' ? '● Online' : 'Offline'} • ${f.wins || 0} wins
-            </span>
-          </div>
-        </div>
-        <button type="button" class="lk-btn-gold-sm" data-invite-friend="${f.name}">Invite</button>
-      </li>
-    `).join('');
+    listEl.innerHTML = '';
+    friends.forEach(f => {
+      const li = document.createElement('li');
+      li.className = 'friend-row';
 
-    listEl.querySelectorAll('[data-invite-friend]').forEach(btn => {
+      const info = document.createElement('div');
+      info.className = 'friend-info';
+
+      const av = document.createElement('span');
+      av.className = 'lk-avatar';
+      av.style.fontSize = '20px';
+      av.style.width = '32px';
+      av.textContent = '👤';
+
+      const textWrap = document.createElement('div');
+      const strong = document.createElement('strong');
+      strong.textContent = String(f.name || 'Friend');
+      const status = document.createElement('span');
+      status.className = `friend-status${f.status === 'online' ? ' online' : ''}`;
+      status.textContent = `${f.status === 'online' ? '● Online (Simulated)' : 'Offline'} • ${Number(f.wins) || 0} wins`;
+      textWrap.append(strong, status);
+      info.append(av, textWrap);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'lk-btn-gold-sm';
+      btn.textContent = 'Room';
       btn.addEventListener('click', () => openSetupFor('online'));
+
+      li.append(info, btn);
+      listEl.appendChild(li);
     });
   }
 
@@ -2624,14 +2701,18 @@
     }
 
     const displayName = rawName || email.split('@')[0].slice(0, 14) || 'Player';
-    currentUser = {
+    const existing = ensureUserDefaults(loadUser());
+    currentUser = existing ? { ...existing, name: displayName, email, signedIn: true } : {
       name: displayName,
       email,
       level: 1,
       gems: 50,
       coins: 10050,
+      matches: 0,
+      wins: 0,
+      signedIn: true,
       friends: [...DEFAULT_FRIENDS],
-      dailyClaimed: false
+      dailyClaimDate: null
     };
     saveUser();
     syncLobbyUI();
@@ -2639,14 +2720,18 @@
   });
 
   document.getElementById('btn-guest-play').addEventListener('click', () => {
-    currentUser = {
+    const existing = ensureUserDefaults(loadUser());
+    currentUser = existing ? { ...existing, signedIn: true } : {
       name: `Guest${Math.floor(100 + Math.random() * 899)}`,
       email: 'guest',
       level: 1,
       gems: 50,
       coins: 10050,
+      matches: 0,
+      wins: 0,
+      signedIn: true,
       friends: [...DEFAULT_FRIENDS],
-      dailyClaimed: false
+      dailyClaimDate: null
     };
     saveUser();
     syncLobbyUI();
@@ -2735,7 +2820,7 @@
       saveUser();
     }
     applySnowSetting();
-    SoundFX.setEventMusic(theme);
+    SoundFX.setEventMusic(getActiveEventTheme());
   });
 
   // Christmas Bundle purchase (unlocks & equips all 4 Christmas skins at a discount!)
@@ -2793,8 +2878,12 @@
   });
   document.getElementById('btn-sign-out').addEventListener('click', () => {
     clearAiTimer();
-    localStorage.removeItem(STORAGE_KEY);
-    currentUser = null;
+    state.matchSeq += 1;
+    // Preserve owned skins, coins, gems & match stats when signing out!
+    if (currentUser) {
+      currentUser.signedIn = false;
+      saveUser();
+    }
     settingsModal.hidden = true;
     profileModal.hidden = true;
     showScreen('auth');
@@ -2824,14 +2913,24 @@
     renderFriendsList();
   });
 
-  // Store Actions
-  document.getElementById('btn-claim-daily').addEventListener('click', (e) => {
-    if (!currentUser || currentUser.dailyClaimed) return;
-    currentUser.coins += 500;
-    currentUser.dailyClaimed = true;
-    e.currentTarget.textContent = 'Claimed';
-    e.currentTarget.disabled = true;
+  // Daily Bonus: resets automatically each calendar day (YYYY-MM-DD)!
+  function syncDailyBonusButton() {
+    const btn = document.getElementById('btn-claim-daily');
+    if (!btn || !currentUser) return;
+    const claimedToday = currentUser.dailyClaimDate === todayDateKey();
+    btn.textContent = claimedToday ? 'Claimed Today' : 'Claim';
+    btn.disabled = claimedToday;
+  }
+
+  document.getElementById('btn-claim-daily').addEventListener('click', () => {
+    if (!currentUser) return;
+    const today = todayDateKey();
+    if (currentUser.dailyClaimDate === today) return;
+    currentUser.coins = (Number(currentUser.coins) || 0) + 500;
+    currentUser.dailyClaimDate = today;
+    SoundFX.buy();
     saveUser();
+    syncDailyBonusButton();
     syncLobbyUI();
   });
 
@@ -2964,6 +3063,7 @@
   document.getElementById('btn-exit-cancel').addEventListener('click', () => { exitHomeModal.hidden = true; });
   document.getElementById('btn-exit-confirm').addEventListener('click', () => {
     exitHomeModal.hidden = true;
+    state.matchSeq += 1;
     // In Online mode, exiting removes ONLY the local player so other players can continue playing
     if (state.playScope === 'online' && state.phase !== 'gameover' && state.phase !== 'setup') {
       const localPlayer = state.players.find(p => p && !p.isAI && !p.exited);
@@ -3078,8 +3178,15 @@
   renderPlayerCards();
   initSnowLayer();
 
+  // Register PWA Service Worker for offline installability (GitHub Pages compatible relative path)
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
   currentUser = ensureUserDefaults(loadUser());
-  if (currentUser) {
+  if (currentUser && currentUser.signedIn !== false) {
     syncLobbyUI();
     showScreen('lobby');
   } else {

@@ -4810,3 +4810,122 @@ body .piece.has-entity.parent .piece-badge {
     white-space: nowrap;
   }
 }
+
+/* ================= DIRECT FRAMELESS EVENT MOVERS (NO CIRCLE BACKGROUND!) ================= */
+body .piece.has-entity {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  width: 34px !important;
+  height: 34px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: visible !important;
+}
+
+body .piece.has-entity.parent {
+  width: 44px !important;
+  height: 44px !important;
+}
+
+body .piece.has-entity::before,
+body .piece.has-entity::after {
+  content: none !important;
+}
+
+body .piece.has-entity .entity-main {
+  font-size: 27px;
+  line-height: 1;
+  display: block;
+  text-align: center;
+  pointer-events: none;
+}
+
+body .piece.has-entity.parent .entity-main {
+  font-size: 37px;
+}
+
+/* Crisp player-color halo glow directly around the mover entity itself */
+body .piece.has-entity.p0 .entity-main { filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 7px #dc3545) drop-shadow(0 3px 4px rgba(0,0,0,0.5)); }
+body .piece.has-entity.p1 .entity-main { filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 7px #2563eb) drop-shadow(0 3px 4px rgba(0,0,0,0.5)); }
+body .piece.has-entity.p2 .entity-main { filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 7px #16a34a) drop-shadow(0 3px 4px rgba(0,0,0,0.5)); }
+body .piece.has-entity.p3 .entity-main { filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 7px #d9970a) drop-shadow(0 3px 4px rgba(0,0,0,0.5)); }
+
+body .piece.has-entity.parent.p0 .entity-main { filter: drop-shadow(0 0 4px #fde047) drop-shadow(0 0 9px #dc3545) drop-shadow(0 4px 6px rgba(0,0,0,0.55)); }
+body .piece.has-entity.parent.p1 .entity-main { filter: drop-shadow(0 0 4px #fde047) drop-shadow(0 0 9px #2563eb) drop-shadow(0 4px 6px rgba(0,0,0,0.55)); }
+body .piece.has-entity.parent.p2 .entity-main { filter: drop-shadow(0 0 4px #fde047) drop-shadow(0 0 9px #16a34a) drop-shadow(0 4px 6px rgba(0,0,0,0.55)); }
+body .piece.has-entity.parent.p3 .entity-main { filter: drop-shadow(0 0 4px #fde047) drop-shadow(0 0 9px #d9970a) drop-shadow(0 4px 6px rgba(0,0,0,0.55)); }
+
+body .piece.has-entity.movable {
+  animation: entity-bounce 0.9s infinite ease-in-out !important;
+  box-shadow: none !important;
+}
+
+@keyframes entity-bounce {
+  0%, 100% { transform: translate(-50%, -50%) scale(var(--piece-scale, 1)); }
+  50% { transform: translate(-50%, -58%) scale(calc(var(--piece-scale, 1) * 1.18)); }
+}
+
+body .piece.has-entity .piece-badge {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 2px;
+  border-radius: 999px;
+  font-size: 8.5px;
+  font-weight: 900;
+  color: #fff;
+  border: 1.5px solid #fff;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+}
+
+body .piece.has-entity.p0 .piece-badge { background: #dc3545; }
+body .piece.has-entity.p1 .piece-badge { background: #2563eb; }
+body .piece.has-entity.p2 .piece-badge { background: #16a34a; }
+body .piece.has-entity.p3 .piece-badge { background: #b45309; }
+
+body .piece.has-entity.parent .piece-badge {
+  border-color: #fde047;
+  color: #fef08a;
+  min-width: 16px;
+  height: 16px;
+  font-size: 9.5px;
+}
+
+@media (max-width: 640px) {
+  body .piece.has-entity {
+    width: 26px !important;
+    height: 26px !important;
+  }
+  body .piece.has-entity.parent {
+    width: 34px !important;
+    height: 34px !important;
+  }
+  body .piece.has-entity .entity-main {
+    font-size: 21px;
+  }
+  body .piece.has-entity.parent .entity-main {
+    font-size: 29px;
+  }
+}
+
+/* Fix Bug 2.2: Ensure game top-bar & lobby dropdown ALWAYS sit above board/roll-pods across all viewports */
+#game-screen .top-bar {
+  position: relative;
+  z-index: 60 !important;
+}
+
+#game-screen .lobby-dropdown {
+  z-index: 70 !important;
+}
+
+#game-screen .game-layout {
+  position: relative;
+  z-index: 5;
+}
