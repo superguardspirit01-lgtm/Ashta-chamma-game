@@ -170,14 +170,14 @@
             <div class="store-item">
               <span class="store-ico">🪙</span>
               <strong>Coin Chest</strong>
-              <span>2,500 Coins</span>
-              <button type="button" class="lk-btn-gold-sm" data-buy-coins="2500" data-gem-cost="20">20 💎</button>
+              <span>1,000 Coins</span>
+              <button type="button" class="lk-btn-gold-sm" data-buy-coins="1000" data-gem-cost="20">20 💎</button>
             </div>
             <div class="store-item">
               <span class="store-ico">💎</span>
               <strong>Diamond Pouch</strong>
-              <span>+25 Gems</span>
-              <button type="button" class="lk-btn-gold-sm" data-buy-gems="25" data-coin-cost="1000">1,000 🪙</button>
+              <span>+15 Gems</span>
+              <button type="button" class="lk-btn-gold-sm" data-buy-gems="15" data-coin-cost="1000">1,000 🪙</button>
             </div>
             <div class="store-item event-bundle">
               <span class="store-ico">🎅</span>
@@ -246,15 +246,18 @@
       </div>
       <div class="header-actions">
         <button id="btn-toggle-path" class="btn-icon" title="Show active player path">
-          <span class="icon">↪</span> Path
+          <span class="icon">↪</span> <span class="btn-label">Path</span>
+        </button>
+        <button id="btn-open-log" class="btn-icon" title="Match Log">
+          <span class="icon">📜</span> <span class="btn-label">Log</span>
         </button>
         <button id="btn-rules" class="btn-icon" title="View game rules">
-          <span class="icon">?</span> Rules
+          <span class="icon">?</span> <span class="btn-label">Rules</span>
         </button>
         <button id="btn-sound" class="btn-icon" title="Toggle sound">
           <span id="sound-icon" class="icon">🔊</span>
         </button>
-        <button id="btn-new-game" class="btn-primary-sm">New Game</button>
+        <button id="btn-new-game" class="btn-primary-sm"><span class="btn-label">New Game</span><span class="btn-label-mobile">＋</span></button>
       </div>
     </header>
 
@@ -336,11 +339,7 @@
           </div>
         </div>
 
-        <!-- Compact Action Log -->
-        <div class="log-panel">
-          <div class="log-header">Match Log</div>
-          <ul id="game-log" class="game-log"></ul>
-        </div>
+        <!-- Compact Action Log moved to header Log modal -->
       </aside>
     </main>
   </div>
@@ -469,6 +468,10 @@
           <button type="button" id="btn-settings-path" class="lk-btn-outline-sm">Off</button>
         </div>
         <div class="setting-row">
+          <span>🎯 Show Moves</span>
+          <button type="button" id="btn-settings-moves" class="lk-btn-outline-sm">On</button>
+        </div>
+        <div class="setting-row">
           <span>✨ Event Effects</span>
           <button type="button" id="btn-settings-snow" class="lk-btn-outline-sm">On</button>
         </div>
@@ -498,6 +501,20 @@
         <strong>Welcome to Ashta Chamma!</strong>
         <p>You received <b>50 💎 Diamonds</b> and <b>10,050 🪙 Coins</b> as your starter bonus. Enjoy Parent &amp; Child rules with Team Up 2v2!</p>
       </div>
+    </div>
+  </div>
+
+  <!-- Match Log Modal (opened from header Log button) -->
+  <div id="log-modal" class="modal-backdrop" hidden>
+    <div class="modal-card">
+      <div class="modal-header rules-header">
+        <div>
+          <h2>📜 Match Log</h2>
+          <p>Recent rolls, moves &amp; captures</p>
+        </div>
+        <button id="btn-close-log" class="btn-close" aria-label="Close match log">&times;</button>
+      </div>
+      <ul id="game-log" class="game-log modal-log-list"></ul>
     </div>
   </div>
 

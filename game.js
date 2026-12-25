@@ -91,6 +91,7 @@
     pendingBonusRolls: 0,
     validMoves: [],
     showPath: false,
+    showMoves: true,
     nextRollUid: 1,
     hoveredPieceId: null,
     aiTimer: null
@@ -1058,7 +1059,7 @@
   }
 
   function selectQueuedRoll(rollId) {
-    if (state.phase !== 'await_move') return;
+    if (state.phase !== 'await_move' || !state.showMoves) return;
     const active = getActivePlayer();
     const controlled = getControlledPlayer(active);
     if (!active || active.isAI || !controlled) return;
@@ -1141,7 +1142,7 @@
 
   // ---- Execute Animated Move ----
   async function executeMove(move) {
-    if (state.phase !== 'await_move') return;
+    if (state.phase !== 'await_move' || !state.showMoves) return;
     state.phase = 'animating';
     state.validMoves = [];
     state.hoveredPieceId = null;
@@ -1996,10 +1997,6 @@
           el.type = 'button';
           el.id = `coin-${pc.id}`;
           el.className = `piece p${pc.owner} ${pc.type} ${shapeClass} ${hasEntityClass}`.trim();
-          const glyph = document.createElement('span');
-          glyph.className = 'piece-glyph';
-          glyph.textContent = pc.label;
-          el.appendChild(glyph);
 
           el.addEventListener('click', () => {
             const move = state.validMoves.find(m => m.piece.id === pc.id);
@@ -2024,6 +2021,15 @@
           });
 
           piecesLayerEl.appendChild(el);
+        }
+
+        // Completely replace piece visual with the selected entity icon (+ corner 1/2/3/★ badge)
+        const expectedMarkup = entity.icon
+          ? `<span class="entity-main">${entity.icon}</span><span class="piece-badge">${pc.label}</span>`
+          : `<span class="piece-glyph">${pc.label}</span>`;
+        if (el.dataset.markup !== expectedMarkup) {
+          el.innerHTML = expectedMarkup;
+          el.dataset.markup = expectedMarkup;
         }
 
         const [ox, oy] = offsets[idx];
@@ -2059,7 +2065,7 @@
       c.classList.remove('target-highlight', 'kill-highlight');
     });
 
-    if (state.phase !== 'await_move') return;
+    if (state.phase !== 'await_move' || !state.showMoves) return;
     const hoveredMove = state.validMoves.find(m => m.piece.id === state.hoveredPieceId);
     const listToShow = hoveredMove ? [hoveredMove] : state.validMoves;
 
@@ -2090,6 +2096,13 @@
 
   document.getElementById('btn-rules').addEventListener('click', () => {
     rulesModal.hidden = false;
+  });
+  const logModal = document.getElementById('log-modal');
+  document.getElementById('btn-open-log').addEventListener('click', () => {
+    logModal.hidden = false;
+  });
+  document.getElementById('btn-close-log').addEventListener('click', () => {
+    logModal.hidden = true;
   });
   document.getElementById('btn-close-rules').addEventListener('click', () => {
     rulesModal.hidden = true;
@@ -2427,6 +2440,8 @@
     const musicBtn = document.getElementById('btn-settings-music');
     if (musicBtn) musicBtn.textContent = SoundFX.isMusicMuted() ? 'Off' : 'On';
     document.getElementById('btn-settings-path').textContent = state.showPath ? 'On' : 'Off';
+    const movesBtn = document.getElementById('btn-settings-moves');
+    if (movesBtn) movesBtn.textContent = state.showMoves ? 'On' : 'Off';
     applyEquippedSkins();
     initSnowLayer();
     renderStoreSkins();
@@ -2758,6 +2773,11 @@
     if (pathBtn) pathBtn.classList.toggle('active', state.showPath);
     renderPathOverlay();
   });
+  document.getElementById('btn-settings-moves').addEventListener('click', (e) => {
+    state.showMoves = !state.showMoves;
+    e.currentTarget.textContent = state.showMoves ? 'On' : 'Off';
+    renderHighlights();
+  });
   document.getElementById('btn-settings-rules').addEventListener('click', () => {
     settingsModal.hidden = true;
     rulesModal.hidden = false;
@@ -2979,14 +2999,14 @@
     showScreen('lobby');
   });
 
-  // Global menu click sound + unlock ambient event music on first interaction
-  document.addEventListener('click', (e) => {
+  // Zero-latency click sound on pointerdown + unlock ambient event music immediately
+  document.addEventListener('pointerdown', (e) => {
     SoundFX.unlockMusic();
-    const clickable = e.target.closest('button, .auth-tab, .lk-nav-btn, .seg-btn, .queue-chip, .avatar-option');
+    const clickable = e.target.closest('button, .auth-tab, .lk-nav-btn, .seg-btn, .queue-chip, .avatar-option, .lobby-dd-item');
     if (clickable && !clickable.disabled && !clickable.classList.contains('pod-roll-btn') && !clickable.classList.contains('piece')) {
       SoundFX.click();
     }
-  });
+  }, { passive: true });
 
   // Shared exit logic used by both the player card Exit button and the Leave Lobby modal
   function exitPlayerConfirmed(playerId) {

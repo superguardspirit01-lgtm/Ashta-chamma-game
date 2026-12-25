@@ -4639,3 +4639,174 @@ body.skin-tokens-galaxy .pod-mini-token.black {
     max-width: 130px;
   }
 }
+
+/* ================= INSTANT LOBBY DROPDOWN HOVER (NO DELAY) ================= */
+.lobby-dd-item {
+  transition: none !important;
+  cursor: pointer;
+}
+
+.lobby-dd-item:hover,
+.lobby-dd-item:focus-visible {
+  background: rgba(244, 198, 79, 0.28) !important;
+  color: #fff6cf !important;
+  outline: 1.5px solid rgba(253, 224, 71, 0.7);
+}
+
+.lobby-dd-item:active {
+  background: rgba(244, 198, 79, 0.42) !important;
+}
+
+/* ================= FULL REPLACEMENT EVENT MOVING PIECES ================= */
+body .piece.has-entity {
+  border-radius: 50% !important;
+  border: 2.5px solid #fff !important;
+  overflow: visible !important;
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.5), 0 0 0 2px rgba(0, 0, 0, 0.28) !important;
+}
+
+body .piece.has-entity.parent {
+  border: 3px solid #fde047 !important;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55), 0 0 14px rgba(253, 224, 71, 0.75) !important;
+}
+
+/* Remove small floating topper — render selected entity LARGE inside the piece itself! */
+body .piece.has-entity::after {
+  content: none !important;
+}
+
+body .piece.has-entity::before {
+  content: none !important;
+}
+
+body .piece.has-entity .entity-main {
+  font-size: 18px;
+  line-height: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+}
+
+body .piece.has-entity.parent .entity-main {
+  font-size: 24px;
+}
+
+/* Small corner badge showing Child # (1/2/3) or Parent ★ */
+body .piece.has-entity .piece-badge {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 2px;
+  border-radius: 999px;
+  background: #0f172a;
+  color: #fff;
+  border: 1.5px solid #fff;
+  font-size: 8.5px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  pointer-events: none;
+}
+
+body .piece.has-entity.parent .piece-badge {
+  background: #b45309;
+  color: #fef08a;
+  border-color: #fde047;
+  min-width: 16px;
+  height: 16px;
+  font-size: 9.5px;
+}
+
+@media (max-width: 640px) {
+  body .piece.has-entity .entity-main {
+    font-size: 14px;
+  }
+  body .piece.has-entity.parent .entity-main {
+    font-size: 19px;
+  }
+  body .piece.has-entity .piece-badge {
+    min-width: 12px;
+    height: 12px;
+    font-size: 7.5px;
+  }
+}
+
+/* ================= LARGER DESKTOP BOARD ================= */
+@media (min-width: 1021px) {
+  #game-screen .game-layout {
+    grid-template-columns: 210px minmax(360px, 1fr) 210px !important;
+    max-width: 1360px !important;
+    gap: 12px !important;
+  }
+
+  #game-screen .board-arena {
+    width: min(100%, calc(100dvh - 188px), 570px) !important;
+    max-width: 570px !important;
+    margin: 48px auto 52px !important;
+  }
+}
+
+/* ================= HEADER RESPONSIVE LABELS & MATCH LOG MODAL ================= */
+.btn-label-mobile {
+  display: none;
+}
+
+.modal-log-list {
+  margin-top: 14px;
+  max-height: 55vh;
+  overflow-y: auto;
+}
+
+/* Clean, non-overlapping single-row mobile game header */
+@media (max-width: 640px) {
+  #game-screen .top-bar {
+    flex-wrap: nowrap !important;
+    padding: 6px 8px !important;
+    gap: 6px !important;
+  }
+
+  #game-screen .brand {
+    flex: 0 1 auto !important;
+    gap: 6px !important;
+  }
+
+  #game-screen .brand > div:not(.lobby-menu-wrap) {
+    display: none !important; /* Hide verbose title/subtitle on narrow phone so icons never collide */
+  }
+
+  #game-screen .header-actions {
+    flex: 1 1 auto !important;
+    justify-content: flex-end !important;
+    flex-wrap: nowrap !important;
+    gap: 5px !important;
+  }
+
+  #game-screen .header-actions .btn-label {
+    display: none !important;
+  }
+
+  #game-screen .header-actions .btn-label-mobile {
+    display: inline !important;
+    font-size: 15px;
+    font-weight: 900;
+  }
+
+  #game-screen .header-actions .btn-icon,
+  #game-screen .header-actions .btn-primary-sm {
+    min-width: 34px;
+    height: 32px;
+    padding: 0 8px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #game-screen #btn-back-lobby {
+    padding: 0 9px !important;
+    height: 32px;
+    font-size: 12px !important;
+    white-space: nowrap;
+  }
+}
