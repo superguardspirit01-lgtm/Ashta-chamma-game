@@ -4929,3 +4929,59 @@ body .piece.has-entity.parent .piece-badge {
   position: relative;
   z-index: 5;
 }
+
+/* Remove rectangle border & ribbon cross from Gift/entity pieces, and center 1/2/3/★ badge! */
+body .piece.has-entity,
+body .piece.has-entity.shape-gift,
+body .piece.has-entity.shape-gift.parent,
+body.skin-coins-xmas .piece.has-entity,
+body.skin-coins-xmas .piece.has-entity.parent {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+body .piece.has-entity.shape-gift::before,
+body .piece.has-entity.shape-gift::after,
+body.skin-coins-xmas .piece.has-entity::before,
+body.skin-coins-xmas .piece.has-entity::after {
+  content: none !important;
+  background: none !important;
+}
+
+/* Exact center alignment for Child (1/2/3) & Parent (★) marks */
+body .piece.has-entity .piece-badge {
+  position: absolute !important;
+  top: 54% !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  transform: translate(-50%, -50%) !important;
+  min-width: 15px;
+  height: 15px;
+  font-size: 9px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55);
+}
+
+body .piece.has-entity.parent .piece-badge {
+  top: 54% !important;
+  left: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  min-width: 18px;
+  height: 18px;
+  font-size: 11px;
+}
+
+@media (max-width: 640px) {
+  body .piece.has-entity .piece-badge {
+    min-width: 13px;
+    height: 13px;
+    font-size: 8px;
+  }
+  body .piece.has-entity.parent .piece-badge {
+    min-width: 15px;
+    height: 15px;
+    font-size: 9.5px;
+  }
+}

@@ -101,7 +101,7 @@
   // Event-specific moving piece entities (4 unique entities per active event theme!)
   const EVENT_PIECE_TYPES = {
     xmas: [
-      { id: 'xmas-gift',    label: '🎁 Gift',    icon: '🎁', shape: 'gift' },
+      { id: 'xmas-gift',    label: '🎁 Gift',    icon: '🎁' },
       { id: 'xmas-bell',    label: '🔔 Bell',    icon: '🔔' },
       { id: 'xmas-tree',    label: '🎄 Tree',    icon: '🎄' },
       { id: 'xmas-snowman', label: '⛄ Snowman', icon: '⛄' }
