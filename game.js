@@ -79,6 +79,7 @@
 
   // ---- Game State ----
   const state = {
+    playScope: 'offline', // 'offline' | 'online'
     mode: 'ffa', // 'ffa' | 'team'
     players: [],
     turnOrder: [],
@@ -488,7 +489,9 @@
   // ---- Start Match ----
   function startNewMatch() {
     clearAiTimer();
+    state.playScope = setupConfig.playScope || 'offline';
     state.mode = setupConfig.mode;
+    syncLobbyButtonForScope();
     state.players = [null, null, null, null];
     state.turnOrder = [];
     state.turnIndex = 0;
@@ -2483,8 +2486,25 @@
     }
   }
 
+  function syncLobbyButtonForScope() {
+    if (!btnBackLobby) return;
+    const isOnline = state.playScope === 'online';
+    btnBackLobby.innerHTML = isOnline
+      ? '<span class="icon">←</span> Exit'
+      : '<span class="icon">←</span> Lobby';
+    btnBackLobby.title = isOnline ? 'Exit match' : 'Lobby options';
+    btnBackLobby.setAttribute('aria-haspopup', isOnline ? 'dialog' : 'menu');
+    closeLobbyDropdown();
+  }
+
   btnBackLobby.addEventListener('click', (e) => {
     e.stopPropagation();
+    // In Online mode, there is NO two-option menu — clicking opens Exit confirmation directly!
+    if (state.playScope === 'online') {
+      closeLobbyDropdown();
+      exitHomeModal.hidden = false;
+      return;
+    }
     const willOpen = lobbyDropdown.hidden;
     lobbyDropdown.hidden = !willOpen;
     btnBackLobby.classList.toggle('open', willOpen);
@@ -2553,6 +2573,30 @@
   document.getElementById('btn-exit-cancel').addEventListener('click', () => { exitHomeModal.hidden = true; });
   document.getElementById('btn-exit-confirm').addEventListener('click', () => {
     exitHomeModal.hidden = true;
+    // In Online mode, exiting removes ONLY the local player so other players can continue playing
+    if (state.playScope === 'online' && state.phase !== 'gameover' && state.phase !== 'setup') {
+      const localPlayer = state.players.find(p => p && !p.isAI && !p.exited);
+      if (localPlayer) {
+        const oldOrderIdx = state.turnOrder.indexOf(localPlayer.id);
+        const wasActive = getActivePlayer() && getActivePlayer().id === localPlayer.id;
+        localPlayer.exited = true;
+        localPlayer.pieces = [];
+        if (oldOrderIdx !== -1) {
+          state.turnOrder.splice(oldOrderIdx, 1);
+          if (oldOrderIdx < state.turnIndex) state.turnIndex -= 1;
+          if (state.turnOrder.length > 0) state.turnIndex = state.turnIndex % state.turnOrder.length;
+        }
+        addLog(`<strong>${localPlayer.name}</strong> exited the online match. Others continue playing.`, localPlayer.color);
+        renderAll();
+        if (wasActive && state.turnOrder.length > 1) {
+          beginTurn();
+        }
+      }
+      clearAiTimer();
+      winModal.hidden = true;
+      showScreen('lobby');
+      return;
+    }
     clearAiTimer();
     winModal.hidden = true;
     showScreen('lobby');
