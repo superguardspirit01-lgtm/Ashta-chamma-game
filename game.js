@@ -96,14 +96,60 @@
     aiTimer: null
   };
 
-  const PIECE_TYPES = [
-    { id: 'classic', label: '● Coin' },
-    { id: 'gift',    label: '🎁 Gift' },
-    { id: 'diya',    label: '🪔 Diya' },
-    { id: 'pumpkin', label: '🎃 Pumpkin' },
-    { id: 'plasma',  label: '◈ Plasma' },
-    { id: 'crown',   label: '👑 Crown' }
-  ];
+  // Event-specific moving piece entities (4 unique entities per active event theme!)
+  const EVENT_PIECE_TYPES = {
+    xmas: [
+      { id: 'xmas-gift',    label: '🎁 Gift',    icon: '🎁', shape: 'gift' },
+      { id: 'xmas-bell',    label: '🔔 Bell',    icon: '🔔' },
+      { id: 'xmas-tree',    label: '🎄 Tree',    icon: '🎄' },
+      { id: 'xmas-snowman', label: '⛄ Snowman', icon: '⛄' }
+    ],
+    diwali: [
+      { id: 'diwali-diya',     label: '🪔 Diya',     icon: '🪔' },
+      { id: 'diwali-sparkler', label: '✨ Sparkler', icon: '✨' },
+      { id: 'diwali-lantern',  label: '🏮 Lantern',  icon: '🏮' },
+      { id: 'diwali-lotus',    label: '🪷 Lotus',    icon: '🪷' }
+    ],
+    halloween: [
+      { id: 'hw-pumpkin', label: '🎃 Pumpkin', icon: '🎃' },
+      { id: 'hw-ghost',   label: '👻 Ghost',   icon: '👻' },
+      { id: 'hw-bat',     label: '🦇 Bat',     icon: '🦇' },
+      { id: 'hw-skull',   label: '💀 Skull',   icon: '💀' }
+    ],
+    galaxy: [
+      { id: 'gx-planet', label: '🪐 Planet', icon: '🪐' },
+      { id: 'gx-rocket', label: '🚀 Rocket', icon: '🚀' },
+      { id: 'gx-star',   label: '⭐ Star',   icon: '⭐' },
+      { id: 'gx-ufo',    label: '🛸 UFO',    icon: '🛸' }
+    ],
+    royal: [
+      { id: 'ry-crown',   label: '👑 Crown',   icon: '👑' },
+      { id: 'ry-diamond', label: '💎 Diamond', icon: '💎' },
+      { id: 'ry-trophy',  label: '🏆 Trophy',  icon: '🏆' },
+      { id: 'ry-shield',  label: '🛡️ Shield',  icon: '🛡️' }
+    ],
+    classic: [
+      { id: 'classic-coin',    label: '● Classic',  icon: '' },
+      { id: 'classic-star',    label: '★ Star',     icon: '★' },
+      { id: 'classic-diamond', label: '◆ Gem',      icon: '◆' },
+      { id: 'classic-crown',   label: '♛ King',     icon: '♛' }
+    ]
+  };
+
+  function getPieceTypesForCurrentEvent() {
+    const theme = typeof getActiveEventTheme === 'function' ? getActiveEventTheme() : 'classic';
+    return EVENT_PIECE_TYPES[theme] || EVENT_PIECE_TYPES.classic;
+  }
+
+  function findPieceEntity(id) {
+    for (const list of Object.values(EVENT_PIECE_TYPES)) {
+      const hit = list.find(item => item.id === id);
+      if (hit) return hit;
+    }
+    return { id: 'classic-coin', label: '● Classic', icon: '' };
+  }
+
+  const lastSidesByPlayer = {};
 
   // Setup config defaults
   const setupConfig = {
@@ -232,8 +278,7 @@
   const turnDotEl = document.getElementById('turn-dot');
   const turnTextEl = document.getElementById('turn-text');
   const toastEl = document.getElementById('toast');
-  const btnRoll = document.getElementById('btn-roll-floating');
-  const btnRollLabelEl = document.getElementById('btn-roll-floating-label');
+  const rollPodsLayerEl = document.getElementById('roll-pods-layer');
   const throwLayerEl = document.getElementById('throw-layer');
   const tokensEls = Array.from(document.querySelectorAll('#tokens-tray .token'));
   const whiteCountEl = document.getElementById('white-count');
@@ -433,13 +478,17 @@
   }
 
   // Enforce unique piece shapes in Individual, and shared-per-team (unique across teams) in Team Up
+  // ALWAYS restricted to the currently equipped event theme's own entities!
   function normalizePieceTypes() {
+    const eventPieces = getPieceTypesForCurrentEvent();
+    const validIds = new Set(eventPieces.map(p => p.id));
+
     if (setupConfig.mode === 'team') {
-      const teamAPiece = setupConfig.pieceTypes[0] || 'gift';
-      let teamBPiece = setupConfig.pieceTypes[1] || 'diya';
+      let teamAPiece = validIds.has(setupConfig.pieceTypes[0]) ? setupConfig.pieceTypes[0] : eventPieces[0].id;
+      let teamBPiece = validIds.has(setupConfig.pieceTypes[1]) ? setupConfig.pieceTypes[1] : eventPieces[1].id;
       if (teamBPiece === teamAPiece) {
-        const alt = PIECE_TYPES.find(p => p.id !== teamAPiece);
-        teamBPiece = alt ? alt.id : 'diya';
+        const alt = eventPieces.find(p => p.id !== teamAPiece);
+        teamBPiece = alt ? alt.id : eventPieces[0].id;
       }
       setupConfig.pieceTypes[0] = teamAPiece;
       setupConfig.pieceTypes[2] = teamAPiece;
@@ -449,9 +498,9 @@
       const used = new Set();
       for (let i = 0; i < 4; i++) {
         if (setupConfig.seats[i] === 'off') continue;
-        let cur = setupConfig.pieceTypes[i] || PIECE_TYPES[i].id;
+        let cur = validIds.has(setupConfig.pieceTypes[i]) ? setupConfig.pieceTypes[i] : eventPieces[i % eventPieces.length].id;
         if (used.has(cur)) {
-          const alt = PIECE_TYPES.find(p => !used.has(p.id));
+          const alt = eventPieces.find(p => !used.has(p.id));
           if (alt) cur = alt.id;
         }
         setupConfig.pieceTypes[i] = cur;
@@ -520,7 +569,7 @@
         pieceSel.className = 'seat-piece-select';
         pieceSel.title = `Team ${title} piece style`;
         const otherTeamPiece = setupConfig.pieceTypes[teamId === 0 ? 1 : 0];
-        PIECE_TYPES.forEach(pt => {
+        getPieceTypesForCurrentEvent().forEach(pt => {
           const opt = document.createElement('option');
           opt.value = pt.id;
           const isTaken = pt.id === otherTeamPiece;
@@ -642,7 +691,7 @@
         if (j !== idx) takenByOthers.add(setupConfig.pieceTypes[j]);
       });
 
-      PIECE_TYPES.forEach(pt => {
+      getPieceTypesForCurrentEvent().forEach(pt => {
         const opt = document.createElement('option');
         opt.value = pt.id;
         const isTaken = takenByOthers.has(pt.id);
@@ -724,6 +773,7 @@
     state.pendingBonusRolls = 0;
     state.validMoves = [];
     state.hoveredPieceId = null;
+    Object.keys(lastSidesByPlayer).forEach(k => delete lastSidesByPlayer[k]);
     gameLogEl.innerHTML = '';
 
     SEAT_META.forEach((meta, idx) => {
@@ -856,18 +906,19 @@
     if (!active || !controlled) return;
 
     state.phase = 'rolling';
-    btnRoll.disabled = true;
     rollBadgeEl.textContent = 'Rolling…';
     rollBadgeEl.classList.remove('special');
+    renderRollButton();
     SoundFX.rollStart();
 
-    // Toss 5 fair two-sided black/white tokens (no sideways 3D flip in sidebar tray)
+    // Toss 5 fair two-sided black/white tokens (no sideways 3D flip)
     const sides = Array.from({ length: 5 }, () => Math.random() < 0.5); // true = white, false = black
     const whiteCount = sides.filter(Boolean).length;
     const roll = mapWhiteCountToRoll(whiteCount);
 
     // Animate throwing hand & 5 tokens flying from the active player's start checkpoint onto the board!
     await playBoardThrowAnimation(active.id, sides);
+    lastSidesByPlayer[active.id] = sides;
 
     tokensEls.forEach((t, i) => {
       t.classList.remove('rolling');
@@ -1656,27 +1707,102 @@
     }, 360);
   }
 
+  function getTokenFaceGlyph(isWhite) {
+    const theme = getActiveEventTheme();
+    if (theme === 'xmas') return isWhite ? '❄' : '★';
+    if (theme === 'diwali') return isWhite ? '✦' : '✺';
+    if (theme === 'halloween') return isWhite ? '○' : '●';
+    if (theme === 'galaxy') return isWhite ? '✧' : '★';
+    return '';
+  }
+
+  // Render compact Ludo-King-style square ★ Roll Pods around the board!
+  // - Offline mode: one pod for EVERY active player
+  // - Online mode: one pod for the ACTIVE player only
+  // Inside each pod beside the square ★ button:
+  //   - During/after rolling: shows the 5 mini two-sided tokens
+  //   - After ALL rolls complete (await_move): shows the clickable Collected Rolls chips (4★, 8★, 2)!
   function renderRollButton() {
+    if (!rollPodsLayerEl) return;
     const active = getActivePlayer();
     if (!active || state.phase === 'gameover' || state.phase === 'setup') {
-      btnRoll.hidden = true;
-      btnRoll.disabled = true;
+      rollPodsLayerEl.innerHTML = '';
       return;
     }
 
-    btnRoll.hidden = false;
-    btnRoll.className = `btn-roll-edge pos-${active.id}`;
-    btnRoll.style.setProperty('--roll-btn-bg', active.color);
-    btnRoll.style.setProperty('--roll-btn-dark', '#1f1712');
+    const controlled = getControlledPlayer(active);
+    const playersToShow = state.playScope === 'online'
+      ? [active]
+      : state.players.filter(p => p && !p.exited);
 
-    const canRoll = state.phase === 'await_roll' && !active.isAI;
-    btnRoll.disabled = !canRoll;
-    if (active.isAI && state.phase === 'await_roll') {
-      btnRollLabelEl.textContent = 'Bot';
-    } else if (state.phase === 'rolling') {
-      btnRollLabelEl.textContent = 'Rolling';
-    } else {
-      btnRollLabelEl.textContent = 'Roll';
+    rollPodsLayerEl.innerHTML = '';
+
+    for (const p of playersToShow) {
+      const isTurn = p.id === active.id;
+      const canRoll = isTurn && state.phase === 'await_roll' && !p.isAI;
+
+      const pod = document.createElement('div');
+      pod.className = `roll-pod pos-${p.id}${isTurn ? ' active-turn' : ' inactive'}`;
+      pod.style.setProperty('--pod-color', p.color);
+
+      // Compact square ★ Roll button in the player's mover color
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pod-roll-btn';
+      btn.disabled = !canRoll;
+      btn.innerHTML = isTurn && state.phase === 'rolling' ? '⋯' : '★';
+      btn.title = canRoll
+        ? `${p.name}: Click to roll`
+        : `${p.name} (${p.seat})`;
+      if (canRoll) {
+        btn.addEventListener('click', handleRoll);
+      }
+
+      // Slot beside the square ★ button
+      const slot = document.createElement('div');
+      slot.className = 'pod-slot';
+
+      if (isTurn && state.phase === 'await_move' && state.rollQueue.length > 0) {
+        // After ALL rolls complete -> show clickable Collected Rolls chips in place of the 5 tokens!
+        const chipsWrap = document.createElement('div');
+        chipsWrap.className = 'pod-queue-chips';
+        const isHumanTurn = !active.isAI;
+
+        for (const r of state.rollQueue) {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = `pod-chip${r.isSpecial ? ' special' : ''}${r.id === state.selectedRollId ? ' selected' : ''}`;
+          const hasMove = controlled ? computeValidMoves(controlled, r.value).length > 0 : false;
+          chip.disabled = !isHumanTurn || !hasMove;
+          chip.textContent = r.isSpecial ? `${r.value}★` : `${r.value}`;
+          chip.title = hasMove ? `Use roll ${r.value}` : `No legal move for ${r.value}`;
+          chip.addEventListener('click', () => selectQueuedRoll(r.id));
+          chipsWrap.appendChild(chip);
+        }
+        slot.appendChild(chipsWrap);
+      } else {
+        // Show the 5 mini tokens (after throw finishes, or player's previous throw)
+        const sides = lastSidesByPlayer[p.id];
+        if (sides && sides.length === 5) {
+          const miniWrap = document.createElement('div');
+          miniWrap.className = 'pod-mini-tokens';
+          sides.forEach(isWhite => {
+            const tok = document.createElement('span');
+            tok.className = `pod-mini-token ${isWhite ? 'white' : 'black'}`;
+            tok.textContent = getTokenFaceGlyph(isWhite);
+            miniWrap.appendChild(tok);
+          });
+          slot.appendChild(miniWrap);
+        } else if (isTurn) {
+          const tag = document.createElement('span');
+          tag.className = 'pod-wait-tag';
+          tag.textContent = state.phase === 'rolling' ? 'Rolling…' : (p.isAI ? 'Bot' : 'Roll');
+          slot.appendChild(tag);
+        }
+      }
+
+      pod.append(btn, slot);
+      rollPodsLayerEl.appendChild(pod);
     }
   }
 
@@ -1862,12 +1988,14 @@
         activeIds.add(pc.id);
         let el = document.getElementById(`coin-${pc.id}`);
         const ownerObj = state.players[pc.owner];
-        const shapeClass = ownerObj && ownerObj.pieceType ? `shape-${ownerObj.pieceType}` : 'shape-classic';
+        const entity = ownerObj ? findPieceEntity(ownerObj.pieceType) : { icon: '' };
+        const shapeClass = entity.shape === 'gift' ? 'shape-gift' : 'shape-classic';
+        const hasEntityClass = entity.icon ? 'has-entity' : '';
         if (!el) {
           el = document.createElement('button');
           el.type = 'button';
           el.id = `coin-${pc.id}`;
-          el.className = `piece p${pc.owner} ${pc.type} ${shapeClass}`;
+          el.className = `piece p${pc.owner} ${pc.type} ${shapeClass} ${hasEntityClass}`.trim();
           const glyph = document.createElement('span');
           glyph.className = 'piece-glyph';
           glyph.textContent = pc.label;
@@ -1905,7 +2033,12 @@
         el.style.setProperty('--piece-scale', scale);
 
         const move = movableMap.get(pc.id);
-        el.className = `piece p${pc.owner} ${pc.type} ${shapeClass}${move ? ' movable' : ''}${pc.finished ? ' finished' : ''}`;
+        el.className = `piece p${pc.owner} ${pc.type} ${shapeClass}${hasEntityClass ? ' ' + hasEntityClass : ''}${move ? ' movable' : ''}${pc.finished ? ' finished' : ''}`;
+        if (entity.icon) {
+          el.setAttribute('data-entity', entity.icon);
+        } else {
+          el.removeAttribute('data-entity');
+        }
 
         const roleText = pc.type === 'parent' ? 'Parent (moves val÷2, kills Parent)' : `Child ${pc.label} (kills Child)`;
         el.title = move
@@ -1942,7 +2075,7 @@
   }
 
   // ---- Event Wiring ----
-  btnRoll.addEventListener('click', handleRoll);
+  // Roll is triggered from each player's compact square ★ Roll Pod button
 
   document.getElementById('btn-toggle-path').addEventListener('click', (e) => {
     state.showPath = !state.showPath;
@@ -2291,6 +2424,8 @@
     document.getElementById('lobby-coins').textContent = formatNumber(currentUser.coins);
     document.getElementById('settings-user-label').textContent = currentUser.name;
     document.getElementById('btn-settings-sound').textContent = SoundFX.isMuted() ? 'Off' : 'On';
+    const musicBtn = document.getElementById('btn-settings-music');
+    if (musicBtn) musicBtn.textContent = SoundFX.isMusicMuted() ? 'Off' : 'On';
     document.getElementById('btn-settings-path').textContent = state.showPath ? 'On' : 'Off';
     applyEquippedSkins();
     initSnowLayer();
@@ -2632,6 +2767,10 @@
     e.currentTarget.textContent = isMuted ? 'Off' : 'On';
     document.getElementById('sound-icon').textContent = isMuted ? '🔇' : '🔊';
   });
+  document.getElementById('btn-settings-music').addEventListener('click', (e) => {
+    const isMusicMuted = SoundFX.toggleMusic();
+    e.currentTarget.textContent = isMusicMuted ? 'Off' : 'On';
+  });
   document.getElementById('btn-sign-out').addEventListener('click', () => {
     clearAiTimer();
     localStorage.removeItem(STORAGE_KEY);
@@ -2844,7 +2983,7 @@
   document.addEventListener('click', (e) => {
     SoundFX.unlockMusic();
     const clickable = e.target.closest('button, .auth-tab, .lk-nav-btn, .seg-btn, .queue-chip, .avatar-option');
-    if (clickable && !clickable.disabled && clickable.id !== 'btn-roll-floating' && !clickable.classList.contains('piece')) {
+    if (clickable && !clickable.disabled && !clickable.classList.contains('pod-roll-btn') && !clickable.classList.contains('piece')) {
       SoundFX.click();
     }
   });

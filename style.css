@@ -4281,3 +4281,361 @@ body .piece.shape-crown.parent::after { font-size: 15px; top: -13px; }
     width: 100%;
   }
 }
+
+/* ================= MOBILE FOOTER FIX (PREVENT CLIPPING ABOVE GESTURE BAR) ================= */
+.lobby-screen,
+.auth-screen {
+  position: fixed !important;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: auto !important;
+  max-height: 100%;
+  overflow: hidden;
+}
+
+.lk-topbar {
+  flex-shrink: 0 !important;
+  position: relative;
+  z-index: 10;
+}
+
+.lobby-content {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.lk-bottom-nav {
+  flex-shrink: 0 !important;
+  position: relative !important;
+  z-index: 25 !important;
+  width: 100%;
+  padding-top: 7px;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+/* ================= TEAM UP PIECE SELECTOR OVERFLOW FIX ================= */
+.team-vs-board {
+  overflow: hidden;
+  padding: 12px;
+}
+
+.team-band {
+  grid-template-columns: 98px minmax(0, 1fr);
+  gap: 10px;
+}
+
+.team-badge-col {
+  min-width: 0;
+  width: 100%;
+}
+
+.team-badge-col .seat-piece-select {
+  width: 100%;
+  max-width: 98px;
+  box-sizing: border-box;
+  font-size: 11px;
+  padding: 4px 5px;
+  text-overflow: ellipsis;
+}
+
+.team-members-col {
+  min-width: 0;
+}
+
+.team-member-pill {
+  min-width: 0;
+}
+
+/* ================= EVENT-SPECIFIC ENTITY BADGES ON COINS ================= */
+body .piece.has-entity {
+  border-radius: 9px !important;
+  border: 2px solid #fff8dc !important;
+  overflow: visible;
+}
+
+body .piece.has-entity.parent {
+  border: 3px solid #fde047 !important;
+}
+
+body .piece.has-entity::before {
+  content: none !important;
+}
+
+body .piece.has-entity::after {
+  content: attr(data-entity) !important;
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  line-height: 1;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+  z-index: 3;
+}
+
+body .piece.has-entity.parent::after {
+  font-size: 16px;
+  top: -14px;
+}
+
+body .piece.shape-gift.has-entity::before {
+  content: '' !important;
+}
+
+/* ================= COMPACT SQUARE ★ ROLL PODS (LUDO KING STYLE) ================= */
+.roll-pods-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 32;
+}
+
+.roll-pod {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 12px;
+  background: rgba(14, 22, 42, 0.9);
+  border: 2px solid var(--pod-color, #e5b34f);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  pointer-events: auto;
+  transition: opacity 0.2s, transform 0.2s, box-shadow 0.2s;
+  max-width: min(260px, 78vw);
+}
+
+.roll-pod.inactive {
+  opacity: 0.48;
+  filter: saturate(0.65);
+}
+
+.roll-pod.active-turn {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--pod-color), 0 0 18px var(--pod-color), 0 6px 18px rgba(0, 0, 0, 0.5);
+  z-index: 36;
+}
+
+/* Square ★ Roll Button (matches active player's mover color) */
+.pod-roll-btn {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  border: 2px solid rgba(255, 250, 225, 0.9);
+  background: linear-gradient(145deg, var(--pod-color, #dc3545), rgba(15, 10, 8, 0.72));
+  color: #fff;
+  font-size: 20px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4), inset 0 1px 2px rgba(255, 255, 255, 0.45);
+  transition: transform 0.12s, filter 0.12s;
+}
+
+.pod-roll-btn:not(:disabled) {
+  cursor: pointer;
+  animation: pod-star-pulse 1.25s infinite ease-in-out;
+}
+
+.pod-roll-btn:hover:not(:disabled) {
+  filter: brightness(1.12);
+  transform: scale(1.06);
+}
+
+.pod-roll-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+  animation: none;
+}
+
+@keyframes pod-star-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+/* Slot beside the square ★ button: shows 5 mini tokens OR collected roll chips */
+.pod-slot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+}
+
+.pod-mini-tokens {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.pod-mini-token {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  line-height: 1;
+  border: 1.5px solid #9d8259;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+}
+
+.pod-mini-token.white {
+  background: radial-gradient(circle at 35% 30%, #ffffff, #e6dcc8);
+  color: #1d4ed8;
+}
+
+.pod-mini-token.black {
+  background: radial-gradient(circle at 35% 30%, #4b4744, #141212);
+  color: #ffe680;
+}
+
+body.skin-tokens-xmas .pod-mini-token.white {
+  background: radial-gradient(circle at 35% 30%, #ffffff, #bfdbfe);
+  border-color: #f4d06f;
+}
+body.skin-tokens-xmas .pod-mini-token.black {
+  background: radial-gradient(circle at 35% 30%, #dc2626, #7f1d1d);
+  border-color: #ffe08a;
+}
+
+body.skin-tokens-diwali .pod-mini-token.white {
+  background: radial-gradient(circle at 35% 30%, #fffbeb, #fde047);
+}
+body.skin-tokens-diwali .pod-mini-token.black {
+  background: radial-gradient(circle at 35% 30%, #9333ea, #581c87);
+}
+
+body.skin-tokens-halloween .pod-mini-token.white {
+  background: radial-gradient(circle at 35% 30%, #ffedd5, #fb923c);
+}
+body.skin-tokens-halloween .pod-mini-token.black {
+  background: radial-gradient(circle at 35% 30%, #4c1d95, #09090b);
+}
+
+body.skin-tokens-galaxy .pod-mini-token.white {
+  background: radial-gradient(circle at 35% 30%, #f0f9ff, #38bdf8);
+}
+body.skin-tokens-galaxy .pod-mini-token.black {
+  background: radial-gradient(circle at 35% 30%, #a855f7, #020617);
+}
+
+.pod-queue-chips {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.pod-chip {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  border-radius: 7px;
+  border: 1.5px solid rgba(255, 224, 130, 0.5);
+  background: #231d17;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.pod-chip.special {
+  color: #ffe08a;
+}
+
+.pod-chip.selected {
+  background: linear-gradient(135deg, #f3c868, #c7841e);
+  color: #1f1404;
+  border-color: #fff;
+  box-shadow: 0 0 8px rgba(244, 198, 79, 0.65);
+}
+
+.pod-chip:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pod-wait-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #d7e6ff;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+/* Position the 4 pods cleanly around the board (like Ludo King corners!) */
+.roll-pod.pos-0 { /* South / Bottom-Left */
+  top: calc(100% + 7px);
+  left: 0;
+}
+.roll-pod.pos-1 { /* East / Bottom-Right */
+  top: calc(100% + 7px);
+  right: 0;
+  flex-direction: row-reverse;
+}
+.roll-pod.pos-2 { /* North / Top-Right */
+  bottom: calc(100% + 7px);
+  right: 0;
+  flex-direction: row-reverse;
+}
+.roll-pod.pos-3 { /* West / Top-Left */
+  bottom: calc(100% + 7px);
+  left: 0;
+}
+
+/* Extra vertical clearance for top & bottom roll pods */
+#game-screen .board-arena {
+  margin: 56px auto 58px !important;
+}
+
+/* Compact the bulky sidebar roller panel — roll controls now live directly beside the board! */
+#game-screen .roller-panel {
+  display: none !important;
+}
+
+@media (max-width: 640px) {
+  #game-screen .board-arena {
+    margin: 52px auto 54px !important;
+  }
+
+  .roll-pod {
+    padding: 3px 5px;
+    gap: 4px;
+    border-radius: 10px;
+    max-width: 48vw;
+  }
+
+  .pod-roll-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 16px;
+  }
+
+  .pod-mini-token {
+    width: 17px;
+    height: 17px;
+    font-size: 9px;
+  }
+
+  .pod-chip {
+    min-width: 24px;
+    height: 24px;
+    padding: 0 5px;
+    font-size: 11px;
+  }
+
+  .team-band {
+    grid-template-columns: 1fr;
+  }
+
+  .team-badge-col .seat-piece-select {
+    max-width: 130px;
+  }
+}

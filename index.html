@@ -275,10 +275,8 @@
         </div>
 
         <div class="board-arena">
-          <button id="btn-roll-floating" class="btn-roll-edge pos-0" disabled>
-            <span class="roll-edge-dot"></span>
-            <span id="btn-roll-floating-label">Roll</span>
-          </button>
+          <!-- Compact Ludo-King style square ★ Roll Pods (one per player in Offline, active in Online) -->
+          <div id="roll-pods-layer" class="roll-pods-layer"></div>
 
           <div class="board-frame">
             <div class="board" id="board" role="grid" aria-label="5 by 5 Ashta Chamma game board">
@@ -461,6 +459,10 @@
         <div class="setting-row">
           <span>Sound Effects</span>
           <button type="button" id="btn-settings-sound" class="lk-btn-outline-sm">On</button>
+        </div>
+        <div class="setting-row">
+          <span>🎵 Background Music</span>
+          <button type="button" id="btn-settings-music" class="lk-btn-outline-sm">On</button>
         </div>
         <div class="setting-row">
           <span>Show Path Overlay</span>
