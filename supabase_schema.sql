@@ -144,3 +144,22 @@ begin
   return jsonb_build_object('coins', w.coins, 'gems', w.gems);
 end;
 $$;
+
+-- ================= SERVER-SIDE PASSWORD POLICY HELPER =================
+-- Supabase Auth Dashboard setting: Auth -> Providers -> Email -> Minimum password length = 11
+-- Additional check function for trusted Edge Function / server-side signup validation:
+create or replace function public.is_valid_password_policy(p_password text)
+returns boolean language plpgsql immutable as $$
+begin
+  if p_password is null or char_length(p_password) < 11 then
+    return false;
+  end if;
+  if p_password ~ '^[0-9]+$' then
+    return false;
+  end if;
+  if p_password !~ '[A-Za-z]' then
+    return false;
+  end if;
+  return true;
+end;
+$$;

@@ -237,24 +237,18 @@
 
           <div id="store-status-msg" class="store-status-msg" role="status" aria-live="polite" hidden></div>
 
-          <div class="store-section-label">🎛 Saved Loadouts (Owned Items)</div>
-          <div class="loadout-presets-row">
-            <button type="button" class="lk-btn-outline-sm" id="btn-preset-save-1">Save Preset 1</button>
-            <button type="button" class="lk-btn-gold-sm" id="btn-preset-load-1" disabled>Load 1</button>
-            <button type="button" class="lk-btn-outline-sm" id="btn-preset-save-2">Save Preset 2</button>
-            <button type="button" class="lk-btn-gold-sm" id="btn-preset-load-2" disabled>Load 2</button>
-            <button type="button" class="lk-btn-outline-sm" id="btn-match-owned-theme" title="Equip owned items matching current board">Match Theme</button>
-          </div>
-
           <div class="store-section-label">🎉 Event Special Skins <span id="store-match-count" class="store-match-count"></span></div>
           <div id="skin-filter-tabs" class="skin-filter-tabs">
-            <button type="button" class="skin-filter-btn active" data-skin-filter="board">Boards</button>
+            <button type="button" class="skin-filter-btn active" data-skin-filter="bundles">Bundles</button>
+            <button type="button" class="skin-filter-btn" data-skin-filter="board">Boards</button>
             <button type="button" class="skin-filter-btn" data-skin-filter="coins">Coins</button>
             <button type="button" class="skin-filter-btn" data-skin-filter="tokens">Tokens</button>
             <button type="button" class="skin-filter-btn" data-skin-filter="drop">Drops</button>
           </div>
 
-          <div class="store-filter-panel">
+          <div id="store-bundles-view" class="store-bundles-view"></div>
+
+          <div id="store-filter-panel" class="store-filter-panel" hidden>
             <select id="store-event-filter" class="store-ctrl" aria-label="Filter by event">
               <option value="all">All Events</option>
             </select>
@@ -271,11 +265,22 @@
             <input id="store-search-input" class="store-ctrl store-search" type="search" placeholder="Search skins…" aria-label="Search skins" />
           </div>
 
-          <div id="store-skins-grid" class="store-grid"></div>
+          <div id="store-skins-grid" class="store-grid" hidden></div>
           <div id="store-empty-state" class="store-empty-state" hidden>
             <p>No items match your current filters.</p>
             <button type="button" id="btn-clear-store-filters" class="lk-btn-gold-sm">Clear Filters</button>
           </div>
+
+          <details class="loadouts-drawer">
+            <summary>🎛 My Loadouts (Owned Items)</summary>
+            <div class="loadout-presets-row">
+              <button type="button" class="lk-btn-outline-sm" id="btn-preset-save-1">Save Preset 1</button>
+              <button type="button" class="lk-btn-gold-sm" id="btn-preset-load-1" disabled>Load 1</button>
+              <button type="button" class="lk-btn-outline-sm" id="btn-preset-save-2">Save Preset 2</button>
+              <button type="button" class="lk-btn-gold-sm" id="btn-preset-load-2" disabled>Load 2</button>
+              <button type="button" class="lk-btn-outline-sm" id="btn-match-owned-theme" title="Equip owned items matching current board">Match Theme</button>
+            </div>
+          </details>
         </div>
       </div>
     </main>

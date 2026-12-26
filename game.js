@@ -293,7 +293,7 @@
     { id: 'drop-santa',      category: 'drop',   icon: '🎅', name: 'Santa Sleigh Drop', desc: 'Santa drops your 5 tokens',cost: 1000, currency: 'coins', badge: 'EVENT' },
     { id: 'drop-hand',       category: 'drop',   icon: '✋', name: 'Hand Throw',        desc: 'Realistic hand toss',      cost: 0,    currency: 'coins' }
   ];
-  let activeSkinFilter = 'board';
+  let activeSkinFilter = 'bundles';
   let selectedProfileAvatar = '👑';
   let pendingProfilePhoto = null;
   let snowEnabled = true;
@@ -2806,6 +2806,56 @@
       }
     }
 
+    // Toggle Bundles catalog vs Individual skin sections cleanly
+    const bundlesViewEl = document.getElementById('store-bundles-view');
+    const filterPanelEl = document.getElementById('store-filter-panel');
+    if (activeSkinFilter === 'bundles') {
+      if (filterPanelEl) filterPanelEl.hidden = true;
+      gridEl.hidden = true;
+      if (emptyEl) emptyEl.hidden = true;
+      if (countEl) countEl.textContent = '(1 bundle)';
+      if (bundlesViewEl) {
+        bundlesViewEl.hidden = false;
+        bundlesViewEl.innerHTML = '';
+        const bCard = document.createElement('div');
+        bCard.className = 'bundle-feature-card';
+        const chipsHtml = bp.items.map(it => {
+          const isOwned = currentUser.ownedSkins.includes(it.id);
+          return `<span class="b-item-chip${isOwned ? ' owned' : ''}">${isOwned ? '✓ ' : ''}${it.icon} ${escapeHtml(it.name)}</span>`;
+        }).join('');
+        const allOwned = bp.missingItems.length === 0;
+        bCard.innerHTML = `
+          <div class="bundle-feature-top">
+            <div class="bundle-big-icon">🎅</div>
+            <div class="bundle-feature-info">
+              <h4>Christmas Complete Collection</h4>
+              <p>${bp.ownedItems.length}/4 items owned • Candy-cane board, Gift coins, Snowflake tokens &amp; Santa Sleigh Drop</p>
+            </div>
+          </div>
+          <div class="bundle-items-chips">${chipsHtml}</div>
+          <div class="bundle-feature-footer">
+            <div class="bundle-price-stack">
+              <strong>${allOwned ? 'All Owned ✓' : formatNumber(bp.finalPrice) + ' 🪙'}</strong>
+              <span>${allOwned ? 'Ready in your Loadouts' : `Retail ${formatNumber(bp.missingRetailTotal)} → Save ${formatNumber(bp.savings)} 🪙`}</span>
+            </div>
+            <button type="button" class="lk-btn-gold-sm" id="btn-catalog-buy-xmas" ${allOwned ? 'disabled' : ''}>${allOwned ? 'Owned' : 'Buy Bundle'}</button>
+          </div>
+        `;
+        bundlesViewEl.appendChild(bCard);
+        const buyBtn = document.getElementById('btn-catalog-buy-xmas');
+        if (buyBtn && !allOwned) {
+          buyBtn.addEventListener('click', () => {
+            document.getElementById('btn-buy-xmas-bundle').click();
+          });
+        }
+      }
+      return;
+    }
+
+    if (bundlesViewEl) bundlesViewEl.hidden = true;
+    if (filterPanelEl) filterPanelEl.hidden = false;
+    gridEl.hidden = false;
+
     // Apply combined filters: Category + Event + Ownership + Search + Sort
     const q = storeSearchQuery.trim().toLowerCase();
     let filtered = SKIN_CATALOG.filter(skin => {
@@ -3160,13 +3210,46 @@
       pwToggle.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
       pwToggle.textContent = showing ? '👁' : '🙈';
     });
-    pwInput.addEventListener('input', () => {
-      const len = pwInput.value.length;
-      if (!len) { pwFill.style.width = '0%'; pwText.textContent = ''; return; }
-      if (len < 8) { pwFill.style.width = '30%'; pwFill.style.background = '#ef4444'; pwText.textContent = 'Weak — prefer 12+ characters or a passphrase.'; }
-      else if (len < 12) { pwFill.style.width = '65%'; pwFill.style.background = '#f59e0b'; pwText.textContent = 'Good — 12+ characters recommended.'; }
-      else { pwFill.style.width = '100%'; pwFill.style.background = '#22c55e'; pwText.textContent = 'Strong password!'; }
-    });
+    function validatePasswordPolicy(pw) {
+      if (pw.length < 11) {
+        return { valid: false, reason: `Password must be at least 11 characters (${pw.length}/11).` };
+      }
+      if (/^\d+$/.test(pw)) {
+        return { valid: false, reason: 'Password cannot be made entirely of digits.' };
+      }
+      if (!/[a-zA-Z]/.test(pw)) {
+        return { valid: false, reason: 'Password must contain at least one letter.' };
+      }
+      return { valid: true, reason: pw.length >= 14 ? 'Strong passphrase!' : 'Valid password (11+ chars with letter).' };
+    }
+
+    function updatePasswordUI() {
+      const submitBtn = document.getElementById('btn-auth-submit');
+      const pw = pwInput.value;
+      if (!pw) {
+        pwFill.style.width = '0%';
+        pwText.textContent = '';
+        if (submitBtn && authMode === 'signup') submitBtn.disabled = true;
+        return;
+      }
+      const res = validatePasswordPolicy(pw);
+      if (!res.valid) {
+        pwFill.style.width = pw.length < 11 ? `${Math.max(12, Math.round((pw.length / 11) * 55))}%` : '45%';
+        pwFill.style.background = '#ef4444';
+        pwText.textContent = res.reason;
+        pwText.style.color = '#fca5a5';
+        if (submitBtn && authMode === 'signup') submitBtn.disabled = true;
+      } else {
+        pwFill.style.width = pw.length >= 14 ? '100%' : '82%';
+        pwFill.style.background = '#22c55e';
+        pwText.textContent = res.reason;
+        pwText.style.color = '#86efac';
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    }
+
+    pwInput.addEventListener('input', updatePasswordUI);
+    window.__validateAshtaPassword = validatePasswordPolicy;
   }
 
   // Auth tabs (Sign In / Sign Up)
@@ -3179,6 +3262,14 @@
       document.getElementById('field-username-wrap').hidden = authMode !== 'signup';
       document.getElementById('btn-auth-submit').textContent = authMode === 'signup' ? 'Create Account' : 'Sign In';
       document.getElementById('auth-error').textContent = '';
+      const sb = document.getElementById('btn-auth-submit');
+      if (sb) {
+        if (authMode === 'signup' && typeof window.__validateAshtaPassword === 'function') {
+          sb.disabled = !window.__validateAshtaPassword(document.getElementById('auth-password').value).valid;
+        } else {
+          sb.disabled = false;
+        }
+      }
     });
   });
 
@@ -3194,8 +3285,20 @@
       errorEl.textContent = 'Please register using a valid @gmail.com address.';
       return;
     }
-    if (!cleanEmail || password.length < 4) {
-      errorEl.textContent = 'Enter a valid Gmail address and password (min 4 chars, 12+ recommended).';
+    if (!cleanEmail) {
+      errorEl.textContent = 'Enter a valid Gmail address.';
+      return;
+    }
+    if (authMode === 'signup') {
+      const pwRes = typeof window.__validateAshtaPassword === 'function'
+        ? window.__validateAshtaPassword(password)
+        : { valid: password.length >= 11 && !/^\d+$/.test(password) && /[a-zA-Z]/.test(password), reason: 'Password must be 11+ chars and include at least one letter.' };
+      if (!pwRes.valid) {
+        errorEl.textContent = pwRes.reason;
+        return;
+      }
+    } else if (password.length < 4) {
+      errorEl.textContent = 'Enter your password.';
       return;
     }
 
@@ -3364,12 +3467,12 @@
     renderStoreSkins();
   });
   document.getElementById('btn-clear-store-filters').addEventListener('click', () => {
-    activeSkinFilter = 'board';
+    activeSkinFilter = 'bundles';
     storeEventFilter = 'all';
     storeOwnedFilter = 'all';
     storeSortMode = 'default';
     storeSearchQuery = '';
-    document.querySelectorAll('#skin-filter-tabs .skin-filter-btn').forEach(b => b.classList.toggle('active', b.dataset.skinFilter === 'board'));
+    document.querySelectorAll('#skin-filter-tabs .skin-filter-btn').forEach(b => b.classList.toggle('active', b.dataset.skinFilter === 'bundles'));
     document.getElementById('store-event-filter').value = 'all';
     document.getElementById('store-owned-filter').value = 'all';
     document.getElementById('store-sort-select').value = 'default';
