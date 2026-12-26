@@ -3471,290 +3471,480 @@
   });
   document.getElementById('btn-close-missions').addEventListener('click', () => { missionsModal.hidden = true; });
 
-  // Interactive 12-Step Guided Tutorial Engine (isolated from live match state & balances)
-  const TUT_STEPS = [
+  // Full-Screen 12-Step Guided Walkthrough Engine (isolated from real matches, balances & stats)
+  const TUT_GLOVE_SVG = `<svg class="tut-glove-pointer" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <path d="M26 8 C23 8 21 10 21 13 L21 32 L15 27 C12.5 25 9 25.5 7.5 28 C6 30.5 7 33.5 9.5 36 L22 50 C25 53.5 29 56 34 56 L42 56 C48 56 52 51 52 45 L52 30 C52 27 49.5 25 47 25 C46 25 45 25.4 44.2 26 C43.5 23.5 41.2 22 39 22 C37.8 22 36.8 22.4 36 23 C35 21 33 20 31 20 L31 13 C31 10 29 8 26 8 Z" fill="#ffffff" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/>
+    <line x1="31" y1="22" x2="31" y2="35" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/>
+    <line x1="38" y1="24" x2="38" y2="36" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/>
+    <line x1="45" y1="27" x2="45" y2="36" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/>
+  </svg>`;
+
+  const TUT_LESSONS = [
     {
-      title: '1. The 5×5 Board & Safe X Boxes',
-      text: 'This is the classic Ashta Chamma board. The 4 outer X boxes are player start points (N, E, S, W) and the golden center X box is HOME. Follow the counter-clockwise spiral to reach the center!',
-      hl: ['0,2', '2,4', '4,2', '2,0', '2,2'],
+      title: 'Meet the Board & Goal',
+      text: 'Welcome! This is the 5×5 Ashta Chamma board. Start from your outer X box and spiral counter-clockwise into the golden center HOME box.',
+      spotlight: ['0,2', '2,4', '4,2', '2,0', '2,2'],
       pieces: [{ r: 4, c: 2, color: 'red', type: 'parent', label: '★' }]
     },
     {
-      title: '2. 3 Child Pieces & 1 Parent Piece',
-      text: 'Every player commands 3 smaller Child coins (1, 2, 3) and 1 larger Parent coin marked ★. Only matching types can capture each other!',
-      hl: ['4,2'],
+      title: 'Unique Pieces: 3 Child + 1 Parent',
+      text: 'Every player picks a UNIQUE piece style in Individual mode! You get 3 smaller Child pieces (1, 2, 3) and 1 larger crowned Parent piece (★).',
+      spotlight: ['4,2', '2,4', '0,2', '2,0'],
       pieces: [
-        { r: 4, c: 2, color: 'red', type: 'parent', label: '★' },
-        { r: 4, c: 3, color: 'red', type: 'child', label: '1' },
-        { r: 4, c: 4, color: 'red', type: 'child', label: '2' },
-        { r: 3, c: 4, color: 'red', type: 'child', label: '3' }
+        { r: 4, c: 2, color: 'red', type: 'parent', label: '★', entity: '🎁' },
+        { r: 4, c: 3, color: 'red', type: 'child', label: '1', entity: '🎁' },
+        { r: 2, c: 4, color: 'blue', type: 'parent', label: '★', entity: '🪔' },
+        { r: 0, c: 2, color: 'green', type: 'parent', label: '★', entity: '👑' },
+        { r: 2, c: 0, color: 'yellow', type: 'parent', label: '★', entity: '◈' }
       ]
     },
     {
-      title: '3. Roll the Five Black/White Tokens',
-      text: 'Tap Roll below to throw the 5 two-sided tokens. White faces count your move!',
-      interactive: 'roll',
-      rollResult: [true, true, true, false, false],
-      rollMsg: '3 White • 2 Black → 3 Moves!',
-      hl: ['4,2'],
+      title: 'Tap Roll to Throw 5 Tokens',
+      text: 'Tap the glowing Roll button! You throw 5 black/white tokens — White faces count your moves.',
+      action: 'roll',
+      rollSides: [true, true, true, false, false],
+      doneMsg: '3 White • 2 Black = 3 Moves!',
+      spotlight: ['4,2'],
       pieces: [{ r: 4, c: 2, color: 'red', type: 'child', label: '1' }]
     },
     {
-      title: '4. Token Values & Special Rolls',
-      text: '1W = 1 move • 2W = 2 • 3W = 3 • 4W = 4 (Chamma — Roll Again!) • 5W or 5B = 8 (Ashta — Roll Again!).',
-      tokens: [true, true, true, true, false],
-      hl: ['2,2'],
+      title: 'Token Results: Chamma & Ashta',
+      text: '1W = 1 • 2W = 2 • 3W = 3 • 4W = 4 (CHAMMA ★, roll again!) • 5W or 5B = 8 (ASHTA ★, roll again!).',
+      showTokens: [
+        { sides: [true, true, true, true, false], label: '4W = 4 (Chamma ★)' },
+        { sides: [true, true, true, true, true],  label: '5W = 8 (Ashta ★)' },
+        { sides: [false, false, false, false, false], label: '5B = 8 (Ashta ★)' }
+      ],
+      spotlight: ['2,2'],
       pieces: [{ r: 4, c: 2, color: 'red', type: 'parent', label: '★' }]
     },
     {
-      title: '5. Unlock With Chamma (4) or Ashta (8)',
-      text: 'Players stay locked at their starting X box until they roll Chamma (4) or Ashta (8). Tap Roll to get Chamma and unlock!',
-      interactive: 'roll',
-      rollResult: [true, true, true, true, false],
-      rollMsg: '4 White • 1 Black → CHAMMA (4)! Seat Unlocked!',
-      hl: ['4,2'],
+      title: 'Unlock With Chamma (4) or Ashta (8)',
+      text: 'Your pieces stay locked at start until you roll Chamma (4) or Ashta (8). Tap Roll to throw Chamma and unlock!',
+      action: 'roll',
+      rollSides: [true, true, true, true, false],
+      doneMsg: 'CHAMMA (4)! Starting position unlocked!',
+      spotlight: ['4,2'],
       pieces: [{ r: 4, c: 2, color: 'red', type: 'child', label: '1' }]
     },
     {
-      title: '6. Tap a Child Piece to Move',
-      text: 'Child coins move the full rolled value. Tap the glowing Red Child coin to advance 2 squares along the path!',
-      interactive: 'tap',
-      hl: ['4,4'],
+      title: 'Move a Child Along the Path',
+      text: 'Child pieces move the full rolled value. Tap the glowing Red Child coin to watch it hop 3 squares along the real path!',
+      action: 'move',
+      targetIdx: 0,
+      pathSteps: [[4, 2], [4, 3], [4, 4], [3, 4]],
+      spotlight: ['4,2', '3,4'],
       pieces: [{ r: 4, c: 2, color: 'red', type: 'child', label: '1', tap: true }],
-      afterPieces: [{ r: 4, c: 4, color: 'red', type: 'child', label: '1' }],
-      afterMsg: 'Nice move! Child 1 moved 2 squares forward.'
+      doneMsg: 'Child 1 moved 3 squares counter-clockwise!'
     },
     {
-      title: '7. Bonus Rolls & Choosing Order',
-      text: 'When you roll Chamma (4) or Ashta (8), keep rolling until you get 1, 2, or 3. Tap any collected roll chip below to choose which roll to play first!',
-      interactive: 'chip',
+      title: 'Bonus Rolls: Choose Your Order',
+      text: 'When you roll 4 or 8, keep rolling until you get 1, 2, or 3. Then tap any collected roll chip below to pick which roll to spend first!',
+      action: 'chip',
       chips: ['4★', '2'],
-      hl: ['4,3'],
+      spotlight: ['4,2'],
       pieces: [{ r: 4, c: 2, color: 'red', type: 'child', label: '1' }],
-      afterMsg: 'Great! You can spend your collected rolls in any order.'
+      doneMsg: 'Roll selected! Spend collected rolls in any order.'
     },
     {
-      title: '8. Parent Moves Half (Even Rolls Only)',
-      text: 'The Parent ★ moves roll ÷ 2 (2→1, 4→2, 8→4) and CANNOT move on odd rolls (1 or 3). Tap the glowing Parent ★ to move 2 squares on a roll of 4!',
-      interactive: 'tap',
-      hl: ['4,4'],
+      title: 'Parent Moves Half (Even Rolls Only)',
+      text: 'The Parent ★ moves roll ÷ 2 (2→1, 4→2, 8→4) and CANNOT move on odd rolls (1 or 3). Tap Parent ★ to move 2 squares on a roll of 4!',
+      action: 'move',
+      targetIdx: 0,
+      pathSteps: [[4, 2], [4, 3], [4, 4]],
+      spotlight: ['4,2', '4,4'],
       pieces: [{ r: 4, c: 2, color: 'red', type: 'parent', label: '★', tap: true }],
-      afterPieces: [{ r: 4, c: 4, color: 'red', type: 'parent', label: '★' }],
-      afterMsg: 'Correct! Roll of 4 moves Parent ★ exactly 2 squares.'
+      doneMsg: 'Roll 4 ÷ 2 = 2 squares for Parent ★!'
     },
     {
-      title: '9. Matching-Type Capture & Bonus Roll',
-      text: 'Child captures Child only; Parent captures Parent only. Tap your Red Child to capture the Blue Child and earn a bonus roll!',
-      interactive: 'tap',
-      hlKill: ['3,4'],
+      title: 'Matching-Type Capture (+ Bonus Roll)',
+      text: 'Child captures Child only; Parent captures Parent only. Tap your Red Child to capture Blue Child and earn a bonus roll!',
+      action: 'move',
+      targetIdx: 0,
+      pathSteps: [[4, 4], [3, 4]],
+      spotlight: ['4,4'],
+      killSpot: ['3,4'],
       pieces: [
         { r: 4, c: 4, color: 'red', type: 'child', label: '1', tap: true },
         { r: 3, c: 4, color: 'blue', type: 'child', label: '2' }
       ],
-      afterPieces: [
-        { r: 3, c: 4, color: 'red', type: 'child', label: '1' },
-        { r: 2, c: 4, color: 'blue', type: 'child', label: '2' }
-      ],
-      afterMsg: 'Captured! Blue Child returns to start & you earn +1 bonus roll!'
+      captureReturn: { idx: 1, r: 2, c: 4 },
+      doneMsg: 'Captured! Blue returns to start & you get +1 bonus roll!'
     },
     {
-      title: '10. Safe X Boxes & Single Occupancy',
-      text: 'All 5 X boxes are safe (no captures, multiple coins allowed). On normal squares, only ONE piece can occupy a box at a time.',
-      hl: ['0,2', '2,4', '4,2', '2,0', '2,2'],
+      title: 'Safe X Boxes & Blocked Squares',
+      text: 'All 5 X boxes are safe (no captures, multiple coins allowed). Outside X boxes, only ONE piece can occupy a square at a time.',
+      spotlight: ['0,2', '2,4', '4,2', '2,0', '2,2'],
       pieces: [
         { r: 2, c: 4, color: 'blue', type: 'child', label: '1' },
         { r: 2, c: 4, color: 'red', type: 'child', label: '2' }
       ]
     },
     {
-      title: '11. Exact Roll to Enter HOME',
-      text: 'You need an exact roll to land in the golden center HOME X box. Tap the glowing coin to finish it with a roll of 1!',
-      interactive: 'tap',
-      hl: ['2,2'],
+      title: 'Reach HOME With an Exact Roll',
+      text: 'You must land EXACTLY on the center HOME X box. Tap your Parent ★ to enter HOME on an even roll of 2 (1 step)!',
+      action: 'move',
+      targetIdx: 0,
+      pathSteps: [[3, 2], [2, 2]],
+      spotlight: ['3,2', '2,2'],
       pieces: [{ r: 3, c: 2, color: 'red', type: 'parent', label: '★', tap: true }],
-      afterPieces: [{ r: 2, c: 2, color: 'red', type: 'parent', label: '★' }],
-      afterMsg: 'Goal! Once a coin enters HOME, it stays safe forever!'
+      doneMsg: 'HOME reached! Finished coins never leave.'
     },
     {
-      title: '12. Team Up (2 vs 2) — Optional Mode',
-      text: 'Opposite seats form a team (Red + Green vs Blue + Yellow). Teammates cannot capture each other. Once you finish all 4 of your coins, you roll and move your teammate’s coins!',
-      hl: ['4,2', '0,2'],
+      title: 'Team Up (2 vs 2) Mode',
+      text: 'Opposite seats pair up (Red + Green vs Blue + Yellow). Teammates share the SAME piece style in their own color! Once you finish all 4 coins, you roll & move your teammate’s coins.',
+      spotlight: ['4,2', '0,2'],
       pieces: [
-        { r: 4, c: 2, color: 'red', type: 'parent', label: '★' },
-        { r: 0, c: 2, color: 'green', type: 'parent', label: '★' },
-        { r: 2, c: 4, color: 'blue', type: 'child', label: '1' },
-        { r: 2, c: 0, color: 'yellow', type: 'child', label: '1' }
+        { r: 4, c: 2, color: 'red', type: 'parent', label: '★', entity: '🎁' },
+        { r: 0, c: 2, color: 'green', type: 'parent', label: '★', entity: '🎁' },
+        { r: 2, c: 4, color: 'blue', type: 'parent', label: '★', entity: '🪔' },
+        { r: 2, c: 0, color: 'yellow', type: 'parent', label: '★', entity: '🪔' }
       ]
     }
   ];
 
+  const tutorialScreen = document.getElementById('tutorial-screen');
   let tutIdx = 0;
-  let tutStepDone = false;
-  let tutCompletedScreen = false;
-  const tutorialModal = document.getElementById('tutorial-modal');
+  let tutActionDone = false;
+  let tutAnimating = false;
+  let tutComplete = false;
+  let tutTimers = [];
+  let tutPiecesState = [];
 
-  function renderTutBoard(pieces, hlKeys = [], hlKillKeys = []) {
-    const board = document.getElementById('tut-board');
+  function clearTutTimers() {
+    tutTimers.forEach(t => clearTimeout(t));
+    tutTimers = [];
+  }
+
+  function schedTut(fn, ms) {
+    const id = setTimeout(() => {
+      tutTimers = tutTimers.filter(x => x !== id);
+      fn();
+    }, ms);
+    tutTimers.push(id);
+  }
+
+  function cloneTutPieces(list) {
+    return (list || []).map(p => ({ ...p }));
+  }
+
+  function renderTutBoardView() {
+    const board = document.getElementById('tut-fs-board');
     if (!board) return;
+    const lesson = TUT_LESSONS[tutIdx];
+    const spotSet = new Set(tutComplete ? ['2,2'] : (lesson.spotlight || []));
+    const killSet = new Set(tutComplete ? [] : (lesson.killSpot || []));
+    board.classList.toggle('has-spotlight', spotSet.size > 0 || killSet.size > 0);
     board.innerHTML = '';
+
     const labels = { '0,2': 'N', '2,4': 'E', '4,2': 'S', '2,0': 'W', '2,2': 'HOME' };
     for (let r = 0; r < 5; r++) {
       for (let c = 0; c < 5; c++) {
         const key = `${r},${c}`;
         const cell = document.createElement('div');
-        cell.className = `tut-cell${(r + c) % 2 === 1 ? ' alt' : ''}${key === '2,2' ? ' goal' : SAFE_COORDS.has(key) ? ' safe' : ''}${hlKeys.includes(key) ? ' hl' : ''}${hlKillKeys.includes(key) ? ' hl-kill' : ''}`;
-        const here = (pieces || []).filter(p => p.r === r && p.c === c);
-        if (here.length === 0 && labels[key]) {
-          cell.textContent = labels[key];
-        } else {
-          here.forEach(p => {
-            const coin = document.createElement('div');
-            coin.className = `tut-piece ${p.color} ${p.type}${p.tap && !tutStepDone ? ' tap-me' : ''}`;
-            coin.textContent = p.label;
-            if (p.tap && !tutStepDone) {
-              const ptr = document.createElement('span');
-              ptr.className = 'tut-pointer';
-              ptr.textContent = '👆';
-              coin.appendChild(ptr);
-              coin.addEventListener('click', () => {
-                tutStepDone = true;
-                SoundFX.step(2);
-                haptic(18);
-                renderTutorialStep();
-              });
-            }
-            cell.appendChild(coin);
-          });
+        cell.className = `tut-fs-cell${(r + c) % 2 === 1 ? ' alt' : ''}${key === '2,2' ? ' goal' : SAFE_COORDS.has(key) ? ' safe' : ''}${spotSet.has(key) ? ' spot' : ''}${killSet.has(key) ? ' spot-kill' : ''}`;
+        if (labels[key]) {
+          const lbl = document.createElement('span');
+          lbl.className = 'tut-fs-cell-label';
+          lbl.textContent = labels[key];
+          cell.appendChild(lbl);
         }
+
+        const here = tutPiecesState.filter(p => p.r === r && p.c === c);
+        here.forEach(p => {
+          const isTapTarget = !tutComplete && lesson.action === 'move' && p.tap && !tutActionDone && !tutAnimating;
+          const wrap = document.createElement('div');
+          wrap.className = 'tut-hand-wrap';
+
+          const coin = document.createElement('button');
+          coin.type = 'button';
+          coin.className = `tut-fs-piece ${p.color} ${p.type}${p.entity ? ' entity-mode' : ''}${isTapTarget ? ' tap-target' : ''}`;
+          coin.textContent = p.entity ? p.entity : p.label;
+          if (isTapTarget) {
+            coin.addEventListener('click', (e) => {
+              e.stopPropagation();
+              runTutMoveAction(lesson);
+            });
+            const ripple = document.createElement('span');
+            ripple.className = 'tut-ripple';
+            wrap.append(coin, ripple);
+            wrap.insertAdjacentHTML('beforeend', TUT_GLOVE_SVG);
+          } else {
+            coin.addEventListener('click', () => {
+              if (lesson.action && !tutActionDone && !tutAnimating) {
+                setTutFeedback('Tap the highlighted target pointed to by the hand!', true);
+              }
+            });
+            wrap.appendChild(coin);
+          }
+          cell.appendChild(wrap);
+        });
+
         board.appendChild(cell);
       }
     }
   }
 
-  function renderTutorialStep() {
-    const counterEl = document.getElementById('tutorial-step-counter');
-    const bodyEl = document.getElementById('tutorial-body');
-    const barEl = document.getElementById('tut-action-bar');
-    const fbEl = document.getElementById('tut-feedback');
+  function setTutFeedback(msg, isWarn = false) {
+    const fb = document.getElementById('tut-fs-feedback');
+    if (!fb) return;
+    fb.textContent = msg;
+    fb.classList.toggle('warn', isWarn);
+  }
+
+  function renderTutDots() {
+    const dotsEl = document.getElementById('tut-fs-dots');
+    if (!dotsEl) return;
+    dotsEl.innerHTML = '';
+    TUT_LESSONS.forEach((_, i) => {
+      const dot = document.createElement('span');
+      dot.className = `tut-dot${i < tutIdx || tutComplete ? ' done' : ''}${i === tutIdx && !tutComplete ? ' current' : ''}`;
+      dotsEl.appendChild(dot);
+    });
+  }
+
+  function autoAdvanceTut() {
+    schedTut(() => {
+      if (tutorialScreen.hidden) return;
+      if (tutIdx < TUT_LESSONS.length - 1) {
+        goToTutStep(tutIdx + 1);
+      } else {
+        showTutCompletion();
+      }
+    }, 1050);
+  }
+
+  function runTutMoveAction(lesson) {
+    if (tutAnimating || tutActionDone) return;
+    tutAnimating = true;
+    const steps = lesson.pathSteps || [];
+    const targetPiece = tutPiecesState[lesson.targetIdx || 0];
+    if (!targetPiece || steps.length < 2) {
+      tutAnimating = false;
+      tutActionDone = true;
+      renderTutStep();
+      return;
+    }
+
+    let stepNum = 1;
+    function hopNext() {
+      if (tutorialScreen.hidden) return;
+      if (stepNum < steps.length) {
+        targetPiece.r = steps[stepNum][0];
+        targetPiece.c = steps[stepNum][1];
+        SoundFX.step(stepNum - 1);
+        haptic(15);
+        renderTutBoardView();
+        stepNum++;
+        schedTut(hopNext, 360);
+      } else {
+        if (lesson.captureReturn) {
+          const v = tutPiecesState[lesson.captureReturn.idx];
+          if (v) { v.r = lesson.captureReturn.r; v.c = lesson.captureReturn.c; }
+          SoundFX.capture();
+          haptic([25, 20, 35]);
+        }
+        tutAnimating = false;
+        tutActionDone = true;
+        setTutFeedback(lesson.doneMsg || 'Great job!');
+        renderTutBoardView();
+        document.getElementById('btn-tut-next').disabled = false;
+        autoAdvanceTut();
+      }
+    }
+    hopNext();
+  }
+
+  function renderTutStep() {
+    const counterEl = document.getElementById('tut-fs-counter');
+    const titleEl = document.getElementById('tut-fs-title');
+    const textEl = document.getElementById('tut-fs-text');
+    const extraEl = document.getElementById('tut-fs-extra');
+    const actionEl = document.getElementById('tut-fs-action');
+    const tokensEl = document.getElementById('tut-fs-tokens');
     const prevBtn = document.getElementById('btn-tut-prev');
     const nextBtn = document.getElementById('btn-tut-next');
 
-    if (tutCompletedScreen) {
-      counterEl.textContent = 'Completed!';
-      renderTutBoard([{ r: 2, c: 2, color: 'red', type: 'parent', label: '★' }], ['2,2']);
-      barEl.innerHTML = '';
-      bodyEl.innerHTML = `<h3>🎉 Tutorial Complete!</h3><p>You’re ready to play Ashta Chamma with full Parent &amp; Child rules. Practice anytime against Bots or pass-and-play with friends!</p>`;
-      fbEl.textContent = '';
-      prevBtn.textContent = 'View Rules';
+    extraEl.innerHTML = '';
+    actionEl.innerHTML = '';
+    tokensEl.innerHTML = '';
+
+    if (tutComplete) {
+      counterEl.textContent = '12 of 12';
+      titleEl.textContent = 'You’re Ready to Play!';
+      textEl.textContent = 'Awesome! You learned the board, unique pieces, 5 tokens, Chamma/Ashta, bonus rolls, Parent half-moves, captures, safe X boxes, exact finish & Team Up!';
+      tutPiecesState = [{ r: 2, c: 2, color: 'red', type: 'parent', label: '★' }];
+      renderTutBoardView();
+      renderTutDots();
+      setTutFeedback('Tutorial completed! Saved locally.');
+
+      const btns = document.createElement('div');
+      btns.className = 'tut-complete-actions';
+      const rulesB = document.createElement('button');
+      rulesB.type = 'button';
+      rulesB.className = 'lk-dialog-btn-blue';
+      rulesB.textContent = '📜 View Rules';
+      rulesB.addEventListener('click', () => { closeTutorial(); openRulesModal(); });
+      const playB = document.createElement('button');
+      playB.type = 'button';
+      playB.className = 'lk-dialog-btn-gold';
+      playB.textContent = '🎲 Play Offline';
+      playB.addEventListener('click', () => { closeTutorial(); openSetupFor('offline'); });
+      btns.append(rulesB, playB);
+      actionEl.appendChild(btns);
+
       prevBtn.disabled = false;
-      nextBtn.textContent = 'Play Offline';
+      nextBtn.textContent = 'Done ✓';
       nextBtn.disabled = false;
       return;
     }
 
-    const s = TUT_STEPS[tutIdx];
-    const piecesToShow = (tutStepDone && s.afterPieces) ? s.afterPieces : (s.pieces || []);
-    counterEl.textContent = `Step ${tutIdx + 1} of ${TUT_STEPS.length}`;
-    bodyEl.innerHTML = `<h3>${escapeHtml(s.title)}</h3><p>${escapeHtml(s.text)}</p>`;
-    renderTutBoard(piecesToShow, s.hl || [], s.hlKill || []);
+    const lesson = TUT_LESSONS[tutIdx];
+    counterEl.textContent = `${tutIdx + 1} of ${TUT_LESSONS.length}`;
+    titleEl.textContent = lesson.title;
+    textEl.textContent = lesson.text;
+    renderTutBoardView();
+    renderTutDots();
 
-    barEl.innerHTML = '';
-    if (s.tokens) {
-      const wrap = document.createElement('div');
-      wrap.className = 'pod-mini-tokens';
-      s.tokens.forEach(isW => {
-        const t = document.createElement('span');
-        t.className = `pod-mini-token ${isW ? 'white' : 'black'}`;
-        wrap.appendChild(t);
+    if (lesson.showTokens) {
+      lesson.showTokens.forEach(row => {
+        const div = document.createElement('div');
+        div.className = 'tr-row special';
+        const m5 = document.createElement('span');
+        m5.className = 'mini-5';
+        row.sides.forEach(isW => {
+          const i = document.createElement('i');
+          if (isW) i.className = 'w';
+          m5.appendChild(i);
+        });
+        const lbl = document.createElement('span');
+        lbl.textContent = row.label;
+        div.append(m5, lbl);
+        extraEl.appendChild(div);
       });
-      barEl.appendChild(wrap);
     }
 
-    if (s.interactive === 'roll') {
-      if (tutStepDone && s.rollResult) {
+    if (lesson.action === 'roll') {
+      if (tutActionDone && lesson.rollSides) {
         const wrap = document.createElement('div');
         wrap.className = 'pod-mini-tokens';
-        s.rollResult.forEach(isW => {
+        lesson.rollSides.forEach(isW => {
           const t = document.createElement('span');
           t.className = `pod-mini-token ${isW ? 'white' : 'black'}`;
           wrap.appendChild(t);
         });
-        barEl.appendChild(wrap);
+        tokensEl.appendChild(wrap);
       } else {
+        const handWrap = document.createElement('div');
+        handWrap.className = 'tut-hand-wrap';
         const rb = document.createElement('button');
         rb.type = 'button';
-        rb.className = 'lk-btn-gold-sm';
-        rb.textContent = '🎲 Tap to Roll';
+        rb.className = 'tut-roll-btn';
+        rb.textContent = '★ Roll';
         rb.addEventListener('click', () => {
-          tutStepDone = true;
+          if (tutActionDone || tutAnimating) return;
+          tutActionDone = true;
           SoundFX.rollStart();
-          haptic(25);
-          renderTutorialStep();
+          haptic(28);
+          setTutFeedback(lesson.doneMsg || 'Rolled!');
+          renderTutStep();
+          autoAdvanceTut();
         });
-        barEl.appendChild(rb);
+        const ripple = document.createElement('span');
+        ripple.className = 'tut-ripple';
+        handWrap.append(rb, ripple);
+        handWrap.insertAdjacentHTML('beforeend', TUT_GLOVE_SVG);
+        actionEl.appendChild(handWrap);
       }
-    } else if (s.interactive === 'chip' && s.chips) {
-      s.chips.forEach(lbl => {
+    } else if (lesson.action === 'chip' && lesson.chips) {
+      lesson.chips.forEach((lbl, idx) => {
+        const handWrap = document.createElement('div');
+        handWrap.className = 'tut-hand-wrap';
         const ch = document.createElement('button');
         ch.type = 'button';
-        ch.className = `pod-chip special${tutStepDone ? ' selected' : ''}`;
+        ch.className = `pod-chip special${tutActionDone && idx === 0 ? ' selected' : ''}`;
         ch.textContent = lbl;
         ch.addEventListener('click', () => {
-          tutStepDone = true;
+          if (tutActionDone || tutAnimating) return;
+          tutActionDone = true;
           SoundFX.click();
           haptic(18);
-          renderTutorialStep();
+          setTutFeedback(lesson.doneMsg || 'Roll selected!');
+          renderTutStep();
+          autoAdvanceTut();
         });
-        barEl.appendChild(ch);
+        handWrap.appendChild(ch);
+        if (idx === 0 && !tutActionDone) {
+          handWrap.insertAdjacentHTML('beforeend', TUT_GLOVE_SVG);
+        }
+        actionEl.appendChild(handWrap);
       });
     }
 
-    fbEl.textContent = tutStepDone ? (s.afterMsg || s.rollMsg || 'Done! Tap Next to continue.') : (s.interactive ? 'Complete the highlighted action above to continue.' : '');
-    prevBtn.textContent = '← Back';
+    if (!tutActionDone) {
+      setTutFeedback(lesson.action ? 'Follow the hand pointer to continue!' : '', Boolean(lesson.action));
+    }
     prevBtn.disabled = tutIdx === 0;
-    nextBtn.textContent = tutIdx === TUT_STEPS.length - 1 ? 'Finish ✓' : 'Next →';
-    nextBtn.disabled = Boolean(s.interactive && !tutStepDone);
+    nextBtn.textContent = tutIdx === TUT_LESSONS.length - 1 ? 'Finish ✓' : 'Next →';
+    nextBtn.disabled = Boolean(lesson.action && !tutActionDone);
+  }
+
+  function goToTutStep(index) {
+    clearTutTimers();
+    tutAnimating = false;
+    tutActionDone = false;
+    tutComplete = false;
+    tutIdx = Math.max(0, Math.min(TUT_LESSONS.length - 1, index));
+    tutPiecesState = cloneTutPieces(TUT_LESSONS[tutIdx].pieces);
+    renderTutStep();
+  }
+
+  function showTutCompletion() {
+    clearTutTimers();
+    tutAnimating = false;
+    tutComplete = true;
+    try { localStorage.setItem('ashta_chamma_tutorial_done', '1'); } catch (_) {}
+    SoundFX.buy();
+    haptic([25, 25, 45]);
+    renderTutStep();
+  }
+
+  function closeTutorial() {
+    clearTutTimers();
+    tutAnimating = false;
+    tutorialScreen.hidden = true;
   }
 
   function openTutorial() {
-    tutIdx = 0;
-    tutStepDone = false;
-    tutCompletedScreen = false;
-    renderTutorialStep();
-    tutorialModal.hidden = false;
+    tutorialScreen.hidden = false;
+    goToTutStep(0);
   }
 
   document.getElementById('btn-open-tutorial').addEventListener('click', openTutorial);
-  document.getElementById('btn-close-tutorial').addEventListener('click', () => { tutorialModal.hidden = true; });
-  document.getElementById('btn-tut-skip').addEventListener('click', () => { tutorialModal.hidden = true; });
+  document.getElementById('btn-tut-skip').addEventListener('click', closeTutorial);
   document.getElementById('btn-tut-restart').addEventListener('click', openTutorial);
   document.getElementById('btn-tut-prev').addEventListener('click', () => {
-    if (tutCompletedScreen) {
-      tutorialModal.hidden = true;
-      openRulesModal();
-      return;
-    }
-    if (tutIdx > 0) {
-      tutIdx--;
-      tutStepDone = false;
-      renderTutorialStep();
-    }
+    if (tutComplete) { goToTutStep(TUT_LESSONS.length - 1); return; }
+    if (tutIdx > 0) goToTutStep(tutIdx - 1);
   });
   document.getElementById('btn-tut-next').addEventListener('click', () => {
-    if (tutCompletedScreen) {
-      tutorialModal.hidden = true;
-      openSetupFor('offline');
+    if (tutAnimating) return;
+    if (tutComplete) { closeTutorial(); return; }
+    const lesson = TUT_LESSONS[tutIdx];
+    if (lesson.action && !tutActionDone) {
+      setTutFeedback('Tap the highlighted target first!', true);
       return;
     }
-    if (tutIdx < TUT_STEPS.length - 1) {
-      tutIdx++;
-      tutStepDone = false;
-      renderTutorialStep();
-    } else {
-      tutCompletedScreen = true;
-      try { localStorage.setItem('ashta_chamma_tutorial_done', '1'); } catch (_) {}
-      SoundFX.buy();
-      renderTutorialStep();
+    if (tutIdx < TUT_LESSONS.length - 1) goToTutStep(tutIdx + 1);
+    else showTutCompletion();
+  });
+
+  // Gentle feedback when tapping outside the highlighted target during an action step
+  tutorialScreen.addEventListener('click', (e) => {
+    if (tutComplete || tutAnimating) return;
+    const lesson = TUT_LESSONS[tutIdx];
+    if (lesson.action && !tutActionDone && e.target.closest('.tut-fs-board')) {
+      setTutFeedback('Tap the glowing target pointed to by the hand!', true);
     }
   });
 

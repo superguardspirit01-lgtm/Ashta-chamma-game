@@ -792,37 +792,42 @@
     </div>
   </div>
 
-  <!-- Interactive 12-Step Guided Tutorial Modal -->
-  <div id="tutorial-modal" class="modal-backdrop" hidden>
-    <div class="modal-card lk-dialog-card tutorial-card-wide">
-      <div class="modal-header rules-header">
-        <div>
-          <h2>📘 Interactive Tutorial</h2>
-          <p id="tutorial-step-counter">Step 1 of 12</p>
-        </div>
-        <div style="display:flex;gap:6px;align-items:center;">
-          <button type="button" id="btn-tut-skip" class="lk-btn-outline-sm">Skip</button>
-          <button id="btn-close-tutorial" class="btn-close" aria-label="Close tutorial">&times;</button>
-        </div>
+  <!-- ================= FULL-SCREEN INTERACTIVE 12-STEP TUTORIAL ================= -->
+  <section id="tutorial-screen" class="tutorial-screen" hidden aria-label="Interactive Tutorial">
+    <div class="tut-fs-topbar">
+      <div class="tut-fs-title-wrap">
+        <span id="tut-fs-counter" class="tut-fs-counter">1 of 12</span>
+        <h2 id="tut-fs-title">Welcome to Ashta Chamma</h2>
       </div>
-
-      <div class="tut-layout">
-        <div class="tut-board-wrap">
-          <div id="tut-board" class="tut-board" aria-label="Interactive tutorial 5 by 5 board"></div>
-          <div id="tut-action-bar" class="tut-action-bar"></div>
-        </div>
-        <div class="tut-side-panel">
-          <div id="tutorial-body" class="tutorial-body"></div>
-          <div id="tut-feedback" class="tut-feedback" role="status" aria-live="polite"></div>
-          <div class="tut-controls-row">
-            <button type="button" id="btn-tut-restart" class="lk-btn-outline-sm">↻ Restart</button>
-            <button type="button" id="btn-tut-prev" class="lk-dialog-btn-blue">← Back</button>
-            <button type="button" id="btn-tut-next" class="lk-dialog-btn-gold">Next →</button>
-          </div>
-        </div>
+      <div class="tut-fs-top-actions">
+        <button type="button" id="btn-tut-restart" class="lk-btn-outline-sm">↻ Restart</button>
+        <button type="button" id="btn-tut-skip" class="lk-btn-outline-sm">Skip Tutorial</button>
       </div>
     </div>
-  </div>
+
+    <div class="tut-fs-stage">
+      <!-- Real 5x5 Ashta Chamma Tutorial Board -->
+      <div class="tut-fs-board-area">
+        <div id="tut-fs-board" class="tut-fs-board" role="grid" aria-label="Tutorial game board"></div>
+        <div id="tut-fs-tokens" class="tut-fs-tokens" aria-live="polite"></div>
+      </div>
+
+      <!-- Compact Non-Blocking Instruction Card -->
+      <aside class="tut-fs-panel">
+        <p id="tut-fs-text" class="tut-fs-text"></p>
+        <div id="tut-fs-extra" class="tut-fs-extra"></div>
+        <div id="tut-fs-action" class="tut-fs-action"></div>
+        <div id="tut-fs-feedback" class="tut-fs-feedback" role="status" aria-live="polite"></div>
+      </aside>
+    </div>
+
+    <!-- Bottom Navigation Bar: Skip, Previous, 12 Progress Dots, Next / Finish -->
+    <footer class="tut-fs-footer">
+      <button type="button" id="btn-tut-prev" class="lk-dialog-btn-blue">← Previous</button>
+      <div id="tut-fs-dots" class="tut-fs-dots" aria-label="Tutorial progress"></div>
+      <button type="button" id="btn-tut-next" class="lk-dialog-btn-gold">Next →</button>
+    </footer>
+  </section>
 
   <!-- Read-Only Friend Profile Modal (Public info ONLY) -->
   <div id="friend-profile-modal" class="modal-backdrop" hidden>
