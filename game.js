@@ -293,7 +293,7 @@
     { id: 'drop-santa',      category: 'drop',   icon: '🎅', name: 'Santa Sleigh Drop', desc: 'Santa drops your 5 tokens',cost: 1000, currency: 'coins', badge: 'EVENT' },
     { id: 'drop-hand',       category: 'drop',   icon: '✋', name: 'Hand Throw',        desc: 'Realistic hand toss',      cost: 0,    currency: 'coins' }
   ];
-  let activeSkinFilter = 'bundles';
+  let activeSkinFilter = 'board';
   let selectedProfileAvatar = '👑';
   let pendingProfilePhoto = null;
   let snowEnabled = true;
@@ -2806,56 +2806,6 @@
       }
     }
 
-    // Toggle Bundles catalog vs Individual skin sections cleanly
-    const bundlesViewEl = document.getElementById('store-bundles-view');
-    const filterPanelEl = document.getElementById('store-filter-panel');
-    if (activeSkinFilter === 'bundles') {
-      if (filterPanelEl) filterPanelEl.hidden = true;
-      gridEl.hidden = true;
-      if (emptyEl) emptyEl.hidden = true;
-      if (countEl) countEl.textContent = '(1 bundle)';
-      if (bundlesViewEl) {
-        bundlesViewEl.hidden = false;
-        bundlesViewEl.innerHTML = '';
-        const bCard = document.createElement('div');
-        bCard.className = 'bundle-feature-card';
-        const chipsHtml = bp.items.map(it => {
-          const isOwned = currentUser.ownedSkins.includes(it.id);
-          return `<span class="b-item-chip${isOwned ? ' owned' : ''}">${isOwned ? '✓ ' : ''}${it.icon} ${escapeHtml(it.name)}</span>`;
-        }).join('');
-        const allOwned = bp.missingItems.length === 0;
-        bCard.innerHTML = `
-          <div class="bundle-feature-top">
-            <div class="bundle-big-icon">🎅</div>
-            <div class="bundle-feature-info">
-              <h4>Christmas Complete Collection</h4>
-              <p>${bp.ownedItems.length}/4 items owned • Candy-cane board, Gift coins, Snowflake tokens &amp; Santa Sleigh Drop</p>
-            </div>
-          </div>
-          <div class="bundle-items-chips">${chipsHtml}</div>
-          <div class="bundle-feature-footer">
-            <div class="bundle-price-stack">
-              <strong>${allOwned ? 'All Owned ✓' : formatNumber(bp.finalPrice) + ' 🪙'}</strong>
-              <span>${allOwned ? 'Ready in your Loadouts' : `Retail ${formatNumber(bp.missingRetailTotal)} → Save ${formatNumber(bp.savings)} 🪙`}</span>
-            </div>
-            <button type="button" class="lk-btn-gold-sm" id="btn-catalog-buy-xmas" ${allOwned ? 'disabled' : ''}>${allOwned ? 'Owned' : 'Buy Bundle'}</button>
-          </div>
-        `;
-        bundlesViewEl.appendChild(bCard);
-        const buyBtn = document.getElementById('btn-catalog-buy-xmas');
-        if (buyBtn && !allOwned) {
-          buyBtn.addEventListener('click', () => {
-            document.getElementById('btn-buy-xmas-bundle').click();
-          });
-        }
-      }
-      return;
-    }
-
-    if (bundlesViewEl) bundlesViewEl.hidden = true;
-    if (filterPanelEl) filterPanelEl.hidden = false;
-    gridEl.hidden = false;
-
     // Apply combined filters: Category + Event + Ownership + Search + Sort
     const q = storeSearchQuery.trim().toLowerCase();
     let filtered = SKIN_CATALOG.filter(skin => {
@@ -3467,12 +3417,12 @@
     renderStoreSkins();
   });
   document.getElementById('btn-clear-store-filters').addEventListener('click', () => {
-    activeSkinFilter = 'bundles';
+    activeSkinFilter = 'board';
     storeEventFilter = 'all';
     storeOwnedFilter = 'all';
     storeSortMode = 'default';
     storeSearchQuery = '';
-    document.querySelectorAll('#skin-filter-tabs .skin-filter-btn').forEach(b => b.classList.toggle('active', b.dataset.skinFilter === 'bundles'));
+    document.querySelectorAll('#skin-filter-tabs .skin-filter-btn').forEach(b => b.classList.toggle('active', b.dataset.skinFilter === 'board'));
     document.getElementById('store-event-filter').value = 'all';
     document.getElementById('store-owned-filter').value = 'all';
     document.getElementById('store-sort-select').value = 'default';
