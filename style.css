@@ -5716,3 +5716,224 @@ body.reduced-motion .piece {
     grid-column: 1 / -1;
   }
 }
+
+/* ================= UPGRADED FRIENDS SCREEN & PUBLIC FRIEND ID ================= */
+.friends-panel-wide {
+  max-width: 580px;
+  max-height: calc(100vh - 160px);
+  overflow-y: auto;
+}
+
+.my-friend-id-bar,
+.profile-friend-id-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(6, 22, 58, 0.78);
+  border: 1.5px solid rgba(244, 198, 79, 0.55);
+  margin-bottom: 6px;
+}
+
+.profile-friend-id-row {
+  margin-top: 12px;
+  background: #171310;
+  border-color: rgba(229, 179, 79, 0.45);
+}
+
+.fid-label {
+  display: block;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+  color: #bcd4ff;
+  font-weight: 700;
+}
+
+.my-friend-id-bar strong,
+.profile-friend-id-row strong {
+  font-size: 17px;
+  letter-spacing: 1.4px;
+  color: #fde047;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.fid-note {
+  margin: 0 0 12px;
+  font-size: 11px;
+  color: #bcd4ff;
+  line-height: 1.4;
+}
+
+.friends-offline-banner {
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.2);
+  border: 1.5px solid rgba(251, 191, 36, 0.55);
+  color: #fef3c7;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.friends-section-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #ffe28a;
+  margin: 14px 0 7px;
+}
+
+.friend-search-result {
+  margin-top: 10px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: rgba(16, 62, 142, 0.75);
+  border: 1.5px solid #fde047;
+}
+
+.friend-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.friends-empty-row {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #9ec0f8;
+  font-size: 12px;
+  text-align: center;
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+}
+
+.fp-id-tag {
+  display: inline-block;
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #fde047;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* ================= MATCH REACTIONS (DESKTOP POPOVER / MOBILE BOTTOM SHEET) ================= */
+.reactions-sheet {
+  max-width: 390px;
+  background: linear-gradient(180deg, rgba(16, 48, 112, 0.98), rgba(9, 28, 70, 0.99));
+  border: 2px solid #f4c64f;
+  padding: 16px;
+}
+
+.reactions-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  background: rgba(6, 20, 52, 0.72);
+  border-radius: 11px;
+  margin-top: 12px;
+}
+
+.rx-tab {
+  border: none;
+  background: transparent;
+  color: #bcd4ff;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.rx-tab.active {
+  background: linear-gradient(180deg, #ffd966, #d99518);
+  color: #241400;
+}
+
+.reactions-grid {
+  margin-top: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.reactions-grid.emotes-only {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.reactions-grid.messages-only {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.rx-btn {
+  padding: 10px 6px;
+  border-radius: 11px;
+  border: 1.5px solid rgba(255, 224, 130, 0.35);
+  background: rgba(6, 22, 58, 0.8);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.1s, border-color 0.12s;
+}
+
+.rx-btn.msg-btn {
+  font-size: 12.5px;
+  padding: 10px 8px;
+}
+
+.rx-btn:hover:not(:disabled) {
+  border-color: #fde047;
+  transform: translateY(-1px);
+  background: rgba(244, 198, 79, 0.22);
+}
+
+.rx-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Mobile bottom sheet presentation */
+@media (max-width: 640px) {
+  .reactions-backdrop {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+
+  .reactions-sheet {
+    max-width: 100% !important;
+    width: 100% !important;
+    border-radius: 20px 20px 0 0 !important;
+    border-bottom: none !important;
+    padding-bottom: max(18px, env(safe-area-inset-bottom)) !important;
+  }
+}
+
+/* Floating reaction bubble positioned cleanly outside player card */
+.floating-emote {
+  position: absolute;
+  top: -14px;
+  right: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fde047;
+  color: #1f1404;
+  font-size: 12.5px;
+  font-weight: 900;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.48);
+  z-index: 45;
+  pointer-events: none;
+  animation: emote-pop 2.4s ease-out forwards;
+}
+
+body.reduced-motion .floating-emote {
+  animation: none !important;
+  opacity: 1 !important;
+}

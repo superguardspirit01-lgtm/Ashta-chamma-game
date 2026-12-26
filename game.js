@@ -1386,6 +1386,7 @@
         saveUser();
       }
       SoundFX.capture();
+      if (active.isAI && Math.random() < 0.65) triggerReaction(active.id, '🔥', true);
       const victimNames = [];
       for (const v of captures) {
         v.step = 0;
@@ -2382,6 +2383,7 @@
     if (typeof user.snowEnabled === 'boolean') snowEnabled = user.snowEnabled;
     if (!user.avatar) user.avatar = '👑';
     if (!Array.isArray(user.friends)) user.friends = [...DEFAULT_FRIENDS];
+    if (typeof FriendsService !== 'undefined') FriendsService.ensureUserFriendId(user);
     if (typeof user.matches !== 'number' || !Number.isFinite(user.matches)) user.matches = 0;
     if (typeof user.wins !== 'number' || !Number.isFinite(user.wins)) user.wins = 0;
     if (typeof user.coins !== 'number' || !Number.isFinite(user.coins)) user.coins = 10050;
@@ -2698,6 +2700,12 @@
     initSnowLayer();
     if (typeof syncDailyBonusButton === 'function') syncDailyBonusButton();
     renderStoreSkins();
+    if (typeof FriendsService !== 'undefined') {
+      FriendsService.ensureUserFriendId(currentUser);
+      const myFidEl = document.getElementById('my-friend-id');
+      if (myFidEl) myFidEl.textContent = currentUser.friendId;
+      FriendsService.syncMyPublicProfile(currentUser);
+    }
     renderFriendsList();
   }
 
@@ -2869,6 +2877,8 @@
     document.getElementById('btn-clear-photo').hidden = !pendingProfilePhoto;
     document.getElementById('profile-level-badge').textContent = currentUser.level || 1;
     document.getElementById('profile-name-input').value = currentUser.name || 'Player';
+    const pfid = document.getElementById('profile-friend-id');
+    if (pfid) pfid.textContent = (typeof FriendsService !== 'undefined' ? FriendsService.ensureUserFriendId(currentUser) : currentUser.friendId) || 'AC------';
     document.getElementById('stat-matches').textContent = formatNumber(currentUser.matches || 0);
     document.getElementById('stat-wins').textContent = formatNumber(currentUser.wins || 0);
     document.getElementById('stat-gems').textContent = formatNumber(currentUser.gems || 0);
@@ -2912,42 +2922,166 @@
     profileModal.hidden = false;
   }
 
-  function renderFriendsList() {
-    const listEl = document.getElementById('friends-list');
-    if (!listEl || !currentUser) return;
-    const friends = currentUser.friends || DEFAULT_FRIENDS;
-    listEl.innerHTML = '';
-    friends.forEach(f => {
-      const li = document.createElement('li');
-      li.className = 'friend-row';
+  function showFriendsStatus(msg, isError = false) {
+    const el = document.getElementById('friends-status-msg');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.toggle('error', isError);
+    el.hidden = false;
+    clearTimeout(showFriendsStatus._t);
+    showFriendsStatus._t = setTimeout(() => { el.hidden = true; }, 3400);
+  }
 
-      const info = document.createElement('div');
-      info.className = 'friend-info';
+  function openFriendProfileModal(pub) {
+    if (!pub) return;
+    document.getElementById('fp-avatar').textContent = pub.avatar || '👤';
+    document.getElementById('fp-level').textContent = pub.level || 1;
+    document.getElementById('fp-name').textContent = pub.name || 'Player';
+    document.getElementById('fp-friend-id').textContent = pub.friendId || 'AC------';
+    const matches = Number(pub.matches) || 0;
+    const wins = Number(pub.wins) || 0;
+    const winPct = matches > 0 ? Math.round((wins / matches) * 100) : 0;
+    document.getElementById('fp-matches').textContent = formatNumber(matches);
+    document.getElementById('fp-wins').textContent = formatNumber(wins);
+    document.getElementById('fp-winrate').textContent = `${winPct}%`;
+    document.getElementById('fp-title').textContent = pub.title || getLevelTitle(pub.level || 1);
+    const xp = Number(pub.xp) || 0;
+    document.getElementById('fp-xp-text').textContent = `${xp} / 200 XP`;
+    document.getElementById('fp-xp-fill').style.width = `${Math.min(100, Math.round((xp / 200) * 100))}%`;
 
-      const av = document.createElement('span');
-      av.className = 'lk-avatar';
-      av.style.fontSize = '20px';
-      av.style.width = '32px';
-      av.textContent = '👤';
+    const unlockedSet = new Set(pub.achievements || []);
+    const achEl = document.getElementById('fp-achievements');
+    const progEl = document.getElementById('fp-ach-progress');
+    if (progEl) progEl.textContent = `${unlockedSet.size}/${ACHIEVEMENTS.length}`;
+    if (achEl) {
+      achEl.innerHTML = ACHIEVEMENTS.map(a => {
+        const done = unlockedSet.has(a.id);
+        return `<span class="ach-chip${done ? ' unlocked' : ''}">${done ? '✓ ' : '🔒 '}${escapeHtml(a.label)}</span>`;
+      }).join('');
+    }
+    document.getElementById('friend-profile-modal').hidden = false;
+  }
 
-      const textWrap = document.createElement('div');
-      const strong = document.createElement('strong');
-      strong.textContent = String(f.name || 'Friend');
-      const status = document.createElement('span');
-      status.className = `friend-status${f.status === 'online' ? ' online' : ''}`;
-      status.textContent = `${f.status === 'online' ? '● Online (Simulated)' : 'Offline'} • ${Number(f.wins) || 0} wins`;
-      textWrap.append(strong, status);
-      info.append(av, textWrap);
+  function makeFriendRow(pub, actions = []) {
+    const li = document.createElement('li');
+    li.className = 'friend-row';
 
+    const info = document.createElement('div');
+    info.className = 'friend-info';
+    info.style.cursor = 'pointer';
+    info.addEventListener('click', () => openFriendProfileModal(pub));
+
+    const av = document.createElement('span');
+    av.className = 'lk-avatar';
+    av.style.fontSize = '20px';
+    av.style.width = '34px';
+    av.textContent = pub.avatar || '👤';
+
+    const textWrap = document.createElement('div');
+    const strong = document.createElement('strong');
+    strong.textContent = String(pub.name || 'Player');
+    const meta = document.createElement('span');
+    meta.className = 'friend-status';
+    meta.textContent = `${pub.friendId} • Lv.${pub.level || 1} • ${pub.wins || 0} wins`;
+    textWrap.append(strong, meta);
+    info.append(av, textWrap);
+
+    const actWrap = document.createElement('div');
+    actWrap.className = 'friend-actions';
+    actions.forEach(a => {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'lk-btn-gold-sm';
-      btn.textContent = 'Room';
-      btn.addEventListener('click', () => openSetupFor('online'));
-
-      li.append(info, btn);
-      listEl.appendChild(li);
+      btn.className = a.cls || 'lk-btn-outline-sm';
+      btn.textContent = a.label;
+      btn.addEventListener('click', a.onClick);
+      actWrap.appendChild(btn);
     });
+
+    li.append(info, actWrap);
+    return li;
+  }
+
+  function setEmptyRow(listEl, text) {
+    listEl.innerHTML = '';
+    const li = document.createElement('li');
+    li.className = 'friends-empty-row';
+    li.textContent = text;
+    listEl.appendChild(li);
+  }
+
+  async function renderFriendsList() {
+    const listEl = document.getElementById('friends-list');
+    const recvEl = document.getElementById('received-requests-list');
+    const sentEl = document.getElementById('sent-requests-list');
+    const offlineBanner = document.getElementById('friends-offline-banner');
+    const modePill = document.getElementById('friends-mode-pill');
+    const syncNote = document.getElementById('friends-sync-note');
+    if (!listEl || !currentUser || typeof FriendsService === 'undefined') return;
+
+    const isRemote = FriendsService.getMode() === 'remote';
+    if (modePill) modePill.textContent = isRemote ? '● Cloud Synced' : 'Local Preview';
+    if (syncNote) {
+      syncNote.textContent = isRemote
+        ? 'Connected to live cloud profiles. Clearing browser data resets guest identity.'
+        : 'Local preview mode (try searching AC-7K9M2P or AC-9N2W6X). Configure Supabase for cross-device syncing. Clearing browser data resets guest identity.';
+    }
+
+    if (!navigator.onLine) {
+      if (offlineBanner) offlineBanner.hidden = false;
+      setEmptyRow(recvEl, 'Offline');
+      setEmptyRow(sentEl, 'Offline');
+      setEmptyRow(listEl, 'Connect to the internet to use Friends.');
+      return;
+    }
+    if (offlineBanner) offlineBanner.hidden = true;
+
+    try {
+      const { friends, received, sent } = await FriendsService.getRelationships(currentUser.friendId);
+      const rc = document.getElementById('received-count');
+      const sc = document.getElementById('sent-count');
+      const fc = document.getElementById('friends-count');
+      if (rc) rc.textContent = `(${received.length})`;
+      if (sc) sc.textContent = `(${sent.length})`;
+      if (fc) fc.textContent = `(${friends.length})`;
+
+      recvEl.innerHTML = '';
+      if (!received.length) setEmptyRow(recvEl, 'No received requests.');
+      received.forEach(r => {
+        recvEl.appendChild(makeFriendRow(r.profile, [
+          { label: 'Accept', cls: 'lk-btn-gold-sm', onClick: async () => { await FriendsService.acceptRequest(r.id, currentUser.friendId, r.profile.friendId); SoundFX.buy(); showFriendsStatus(`Added ${r.profile.name} as a friend!`); renderFriendsList(); } },
+          { label: 'Decline', cls: 'lk-btn-outline-sm', onClick: async () => { await FriendsService.declineOrCancelRequest(r.id); showFriendsStatus('Request declined.'); renderFriendsList(); } }
+        ]));
+      });
+
+      sentEl.innerHTML = '';
+      if (!sent.length) setEmptyRow(sentEl, 'No sent requests.');
+      sent.forEach(r => {
+        sentEl.appendChild(makeFriendRow(r.profile, [
+          { label: 'View', cls: 'lk-btn-outline-sm', onClick: () => openFriendProfileModal(r.profile) },
+          { label: 'Cancel', cls: 'lk-btn-danger-sm', onClick: async () => { await FriendsService.declineOrCancelRequest(r.id); showFriendsStatus('Request canceled.'); renderFriendsList(); } }
+        ]));
+      });
+
+      listEl.innerHTML = '';
+      if (!friends.length) setEmptyRow(listEl, 'No friends yet — search a Friend ID above!');
+      friends.forEach(f => {
+        listEl.appendChild(makeFriendRow(f, [
+          { label: 'Profile', cls: 'lk-btn-outline-sm', onClick: () => openFriendProfileModal(f) },
+          { label: 'Remove', cls: 'lk-btn-danger-sm', onClick: async () => {
+            if (!window.confirm(`Remove ${f.name} (${f.friendId}) from your friends list?`)) return;
+            await FriendsService.removeFriend(currentUser.friendId, f.friendId);
+            showFriendsStatus(`Removed ${f.name}.`);
+            renderFriendsList();
+          } }
+        ]));
+      });
+    } catch (err) {
+      if (err && err.message === 'OFFLINE') {
+        if (offlineBanner) offlineBanner.hidden = false;
+      } else {
+        showFriendsStatus('Could not load friends right now.', true);
+      }
+    }
   }
 
   function genRoomCode() {
@@ -3624,29 +3758,101 @@
     }
   });
 
-  // Quick Emotes (English + Telugu presets)
-  const EMOTES = ['👏 Well Played!', '🔥 Amazing!', '😄 Haha!', '😅 Oops!', '🙏 సూపర్!', '🏆 శభాష్!', '😮 అయ్యో!', '🎉 చక్కగా ఆడావు!'];
+  // Match Reactions (2 tabs: Emotes & Quick Messages, per-player cooldown, Escape close, bot reactions)
+  const RX_EMOTES = ['👋', '😂', '😮', '👏', '😎', '🔥', '🤔', '🏆'];
+  const RX_MESSAGES = ['Good luck!', 'Nice move!', 'Well played!', 'Your turn!', 'That was close!', 'Good game!'];
   const emotesModal = document.getElementById('emotes-modal');
   const emotesGrid = document.getElementById('emotes-grid');
-  if (emotesGrid) {
-    emotesGrid.innerHTML = EMOTES.map(txt => `<button type="button" class="emote-btn">${escapeHtml(txt)}</button>`).join('');
-    emotesGrid.querySelectorAll('.emote-btn').forEach(btn => {
+  const quickMsgsGrid = document.getElementById('quick-msgs-grid');
+  const rxCooldownByPlayer = {};
+  const RX_COOLDOWN_MS = 2500;
+
+  function showReactionBubble(playerId, text) {
+    const card = document.getElementById(`player-card-${playerId}`);
+    if (!card) return;
+    card.querySelectorAll('.floating-emote').forEach(b => b.remove());
+    const bubble = document.createElement('div');
+    bubble.className = 'floating-emote';
+    bubble.textContent = text;
+    card.appendChild(bubble);
+    setTimeout(() => bubble.remove(), 2500);
+  }
+
+  function triggerReaction(playerId, text, isBot = false) {
+    const now = Date.now();
+    const last = rxCooldownByPlayer[playerId] || 0;
+    if (now - last < RX_COOLDOWN_MS) {
+      if (!isBot) {
+        const note = document.getElementById('reactions-cooldown-note');
+        if (note) note.textContent = 'Wait a moment before reacting again…';
+      }
+      return false;
+    }
+    rxCooldownByPlayer[playerId] = now;
+    showReactionBubble(playerId, text);
+    if (!isBot) {
+      SoundFX.click();
+      haptic(14);
+      const note = document.getElementById('reactions-cooldown-note');
+      if (note) note.textContent = 'Sent!';
+    }
+    return true;
+  }
+
+  if (emotesGrid && quickMsgsGrid) {
+    emotesGrid.innerHTML = '';
+    RX_EMOTES.forEach(em => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'rx-btn';
+      btn.textContent = em;
       btn.addEventListener('click', () => {
-        emotesModal.hidden = true;
         const active = getActivePlayer();
-        const card = active ? document.getElementById(`player-card-${active.id}`) : null;
-        if (!card) return;
-        const bubble = document.createElement('div');
-        bubble.className = 'floating-emote';
-        bubble.textContent = btn.textContent;
-        card.appendChild(bubble);
-        SoundFX.click();
-        setTimeout(() => bubble.remove(), 2200);
+        if (active) triggerReaction(active.id, em, false);
+        emotesModal.hidden = true;
       });
+      emotesGrid.appendChild(btn);
+    });
+
+    quickMsgsGrid.innerHTML = '';
+    RX_MESSAGES.forEach(msg => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'rx-btn msg-btn';
+      btn.textContent = msg;
+      btn.addEventListener('click', () => {
+        const active = getActivePlayer();
+        if (active) triggerReaction(active.id, msg, false);
+        emotesModal.hidden = true;
+      });
+      quickMsgsGrid.appendChild(btn);
     });
   }
-  document.getElementById('btn-open-emotes').addEventListener('click', () => { emotesModal.hidden = false; });
+
+  document.querySelectorAll('.rx-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.rx-tab').forEach(t => t.classList.toggle('active', t === tab));
+      const mode = tab.dataset.rxTab;
+      if (emotesGrid) emotesGrid.hidden = mode !== 'emotes';
+      if (quickMsgsGrid) quickMsgsGrid.hidden = mode !== 'messages';
+    });
+  });
+
+  document.getElementById('btn-open-emotes').addEventListener('click', () => {
+    const note = document.getElementById('reactions-cooldown-note');
+    if (note) note.textContent = 'Tap to react';
+    emotesModal.hidden = false;
+  });
   document.getElementById('btn-close-emotes').addEventListener('click', () => { emotesModal.hidden = true; });
+
+  // Escape key closes Match Reactions & Friend Profile cleanly
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (emotesModal && !emotesModal.hidden) emotesModal.hidden = true;
+      const fpm = document.getElementById('friend-profile-modal');
+      if (fpm && !fpm.hidden) fpm.hidden = true;
+    }
+  });
 
   // Store Mini-Board Cosmetic Preview Modal (non-destructive; never spends or saves on Cancel)
   const previewModal = document.getElementById('preview-modal');
@@ -3756,16 +3962,68 @@
     });
   });
 
-  // Add Friend
-  document.getElementById('btn-add-friend').addEventListener('click', () => {
+  // Copy Friend ID helper
+  async function copyMyFriendId() {
+    if (!currentUser || typeof FriendsService === 'undefined') return;
+    const id = FriendsService.ensureUserFriendId(currentUser);
+    try {
+      await navigator.clipboard.writeText(id);
+      showFriendsStatus(`Copied ${id} to clipboard!`);
+      showStoreToast(`Copied ${id}!`);
+    } catch (_) {
+      showFriendsStatus(`Your Friend ID: ${id}`);
+    }
+  }
+  document.getElementById('btn-copy-my-id').addEventListener('click', copyMyFriendId);
+  document.getElementById('btn-copy-profile-id').addEventListener('click', copyMyFriendId);
+  document.getElementById('btn-close-friend-profile').addEventListener('click', () => { document.getElementById('friend-profile-modal').hidden = true; });
+  document.getElementById('btn-fp-close-ok').addEventListener('click', () => { document.getElementById('friend-profile-modal').hidden = true; });
+
+  // Search friend by exact Friend ID (case-insensitive, trimmed)
+  document.getElementById('btn-search-friend').addEventListener('click', async () => {
     const input = document.getElementById('friend-id-input');
-    const name = input.value.trim();
-    if (!name || !currentUser) return;
-    currentUser.friends = [{ name, status: 'online', wins: 0 }, ...(currentUser.friends || [])];
-    input.value = '';
-    saveUser();
-    renderFriendsList();
+    const resBox = document.getElementById('friend-search-result');
+    if (!currentUser || !input || !resBox || typeof FriendsService === 'undefined') return;
+
+    resBox.hidden = true;
+    resBox.innerHTML = '';
+    try {
+      const result = await FriendsService.searchByFriendId(input.value, currentUser.friendId);
+      if (result.error) {
+        showFriendsStatus(result.error, true);
+        return;
+      }
+      const p = result.profile;
+      const ul = document.createElement('ul');
+      ul.className = 'friends-list';
+      ul.appendChild(makeFriendRow(p, [
+        { label: 'View Profile', cls: 'lk-btn-outline-sm', onClick: () => openFriendProfileModal(p) },
+        { label: '+ Add Friend', cls: 'lk-btn-gold-sm', onClick: async () => {
+          const sendRes = await FriendsService.sendRequest(currentUser.friendId, p.friendId);
+          if (sendRes.error) showFriendsStatus(sendRes.error, true);
+          else {
+            SoundFX.buy();
+            showFriendsStatus(`Friend request sent to ${p.name}!`);
+            resBox.hidden = true;
+            input.value = '';
+            renderFriendsList();
+          }
+        } }
+      ]));
+      resBox.appendChild(ul);
+      resBox.hidden = false;
+    } catch (err) {
+      if (err && err.message === 'OFFLINE') {
+        showFriendsStatus('Connect to the internet to use Friends.', true);
+      } else {
+        showFriendsStatus('Search failed. Please try again.', true);
+      }
+    }
   });
+
+  // Auto-refresh Friends when internet connectivity returns
+  window.addEventListener('online', () => { renderFriendsList(); });
+  window.addEventListener('offline', () => { renderFriendsList(); });
 
   // Daily Check-In (Home lobby body top-right + Store): resets each calendar day (YYYY-MM-DD)!
   function syncDailyBonusButton() {

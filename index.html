@@ -154,15 +154,40 @@
 
       <!-- FRIENDS TAB -->
       <div id="tab-friends" class="lobby-tab" hidden>
-        <div class="panel-card-lk">
+        <div class="panel-card-lk friends-panel-wide">
           <div class="panel-lk-header">
             <h3>Friends</h3>
-            <span class="online-pill">● 2 Online</span>
+            <span id="friends-mode-pill" class="online-pill">Local Preview</span>
           </div>
+
+          <div class="my-friend-id-bar">
+            <div>
+              <span class="fid-label">Your Friend ID</span>
+              <strong id="my-friend-id">AC------</strong>
+            </div>
+            <button type="button" id="btn-copy-my-id" class="lk-btn-gold-sm">Copy ID</button>
+          </div>
+          <p class="fid-note" id="friends-sync-note">Local preview mode — configure Supabase for cross-device syncing. Clearing browser data resets guest identity.</p>
+
+          <div id="friends-offline-banner" class="friends-offline-banner" hidden>
+            Connect to the internet to use Friends.
+          </div>
+
           <div class="add-friend-row">
-            <input id="friend-id-input" type="text" placeholder="Enter friend name or ID" maxlength="18" />
-            <button type="button" id="btn-add-friend" class="lk-btn-gold-sm">Add</button>
+            <input id="friend-id-input" type="text" placeholder="Enter Friend ID (e.g. AC-7K9M2P)" maxlength="12" autocomplete="off" />
+            <button type="button" id="btn-search-friend" class="lk-btn-gold-sm">Search</button>
           </div>
+
+          <div id="friends-status-msg" class="store-status-msg" role="status" aria-live="polite" hidden></div>
+          <div id="friend-search-result" class="friend-search-result" hidden></div>
+
+          <div class="friends-section-label">Received Requests <span id="received-count"></span></div>
+          <ul id="received-requests-list" class="friends-list"></ul>
+
+          <div class="friends-section-label">Sent Requests <span id="sent-count"></span></div>
+          <ul id="sent-requests-list" class="friends-list"></ul>
+
+          <div class="friends-section-label">Friends <span id="friends-count"></span></div>
           <ul id="friends-list" class="friends-list"></ul>
         </div>
       </div>
@@ -488,6 +513,14 @@
         </div>
       </div>
 
+      <div class="profile-friend-id-row">
+        <div>
+          <span class="fid-label">Public Friend ID</span>
+          <strong id="profile-friend-id">AC------</strong>
+        </div>
+        <button type="button" id="btn-copy-profile-id" class="lk-btn-outline-sm">Copy ID</button>
+      </div>
+
       <div class="setup-section">
         <label class="field-label">Choose Avatar</label>
         <div id="avatar-picker" class="avatar-picker"></div>
@@ -791,17 +824,69 @@
     </div>
   </div>
 
-  <!-- Quick Emotes Modal -->
-  <div id="emotes-modal" class="modal-backdrop" hidden>
-    <div class="modal-card lk-dialog-card">
+  <!-- Read-Only Friend Profile Modal (Public info ONLY) -->
+  <div id="friend-profile-modal" class="modal-backdrop" hidden>
+    <div class="modal-card profile-card">
       <div class="modal-header rules-header">
         <div>
-          <h2>💬 Quick Emotes</h2>
-          <p>Send a preset reaction to the board</p>
+          <h2>Friend Profile</h2>
+          <p id="fp-subtitle">Public player stats</p>
         </div>
-        <button id="btn-close-emotes" class="btn-close" aria-label="Close emotes">&times;</button>
+        <button id="btn-close-friend-profile" class="btn-close" aria-label="Close friend profile">&times;</button>
       </div>
-      <div id="emotes-grid" class="emotes-grid"></div>
+
+      <div class="profile-hero">
+        <div class="profile-avatar-lg">
+          <span id="fp-avatar">👤</span>
+          <span id="fp-level" class="lk-level-badge">1</span>
+        </div>
+        <div class="profile-name-field">
+          <strong id="fp-name" style="font-size:18px;">Player</strong>
+          <span id="fp-friend-id" class="fp-id-tag">AC------</span>
+        </div>
+      </div>
+
+      <div class="profile-stats-grid" style="grid-template-columns:repeat(3,1fr);">
+        <div class="stat-box"><strong id="fp-matches">0</strong><span>Matches</span></div>
+        <div class="stat-box"><strong id="fp-wins">0</strong><span>Wins</span></div>
+        <div class="stat-box"><strong id="fp-winrate">0%</strong><span>Win %</span></div>
+      </div>
+
+      <div class="setup-section">
+        <div class="xp-header">
+          <span id="fp-title" class="title-badge">Novice</span>
+          <span id="fp-xp-text" class="xp-text">0 / 200 XP</span>
+        </div>
+        <div class="progress-track"><div id="fp-xp-fill" class="progress-fill xp-fill" style="width:0%"></div></div>
+      </div>
+
+      <div class="setup-section">
+        <label class="field-label">Achievements (<span id="fp-ach-progress">0/5</span>)</label>
+        <div id="fp-achievements" class="achievements-list"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="btn-fp-close-ok" class="btn-primary-lg">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Match Reactions Panel (Desktop Popover / Mobile Bottom Sheet) -->
+  <div id="emotes-modal" class="modal-backdrop reactions-backdrop" hidden>
+    <div class="modal-card reactions-sheet">
+      <div class="modal-header rules-header">
+        <div>
+          <h2>Match Reactions</h2>
+          <p id="reactions-cooldown-note">Tap to react</p>
+        </div>
+        <button id="btn-close-emotes" class="btn-close" aria-label="Close reactions">&times;</button>
+      </div>
+      <div class="reactions-tabs" role="tablist">
+        <button type="button" class="rx-tab active" data-rx-tab="emotes" role="tab">Emotes</button>
+        <button type="button" class="rx-tab" data-rx-tab="messages" role="tab">Quick Messages</button>
+      </div>
+      <div id="emotes-grid" class="reactions-grid emotes-only"></div>
+      <div id="quick-msgs-grid" class="reactions-grid messages-only" hidden></div>
     </div>
   </div>
 
@@ -839,6 +924,7 @@
   </div>
 
   <script src="audio.js"></script>
+  <script src="friends-service.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

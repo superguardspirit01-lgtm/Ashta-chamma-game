@@ -1,11 +1,12 @@
 // Versioned Service Worker for Ashta Chamma PWA (GitHub Pages compatible relative paths)
-const CACHE_NAME = 'ashta-chamma-v3';
+const CACHE_NAME = 'ashta-chamma-v4';
 const APP_SHELL = [
   './',
   './index.html',
   './style.css',
   './game.js',
   './audio.js',
+  './friends-service.js',
   './icon.svg',
   './manifest.json'
 ];
@@ -33,7 +34,6 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.match(event.request).then((cached) => {
       if (cached) {
-        // Return cached shell immediately, refresh in background
         fetch(event.request).then((res) => {
           if (res && res.status === 200 && res.type === 'basic') {
             caches.open(CACHE_NAME).then((cache) => cache.put(event.request, res.clone()));
