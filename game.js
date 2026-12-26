@@ -1,6 +1,9 @@
 (() => {
   'use strict';
 
+  // Single feature flag: keep Online multiplayer hidden in the public static production build
+  const ONLINE_MULTIPLAYER_ENABLED = false;
+
   // Exact counter-clockwise spiral path from the uploaded 5x5 board image
   // Player 0 (Red / South) starts at (4, 2) and ends at center (2, 2)
   const BASE_PATH = [
@@ -93,6 +96,12 @@
     validMoves: [],
     showPath: false,
     showMoves: true,
+    autoMove: false,
+    reducedMotion: false,
+    hapticsEnabled: true,
+    colorblindMode: false,
+    botDifficulty: 'tactical',
+    matchStats: { startedAt: 0, totalRolls: 0, specialRolls: 0, captures: 0 },
     nextRollUid: 1,
     hoveredPieceId: null,
     aiTimer: null
@@ -217,28 +226,47 @@
     royal:     { name: 'Royal Palace Pack',board: 'board-royal',     coins: 'coins-royal',     tokens: 'tokens-classic',   drop: 'drop-hand' }
   };
 
+  const CHRISTMAS_BUNDLE = {
+    id: 'bundle-xmas',
+    name: 'Christmas Bundle',
+    itemIds: ['board-xmas', 'coins-xmas', 'tokens-xmas', 'drop-santa'],
+    bundlePrice: 2000
+  };
+  let storeEventFilter = 'all';
+  let storeOwnedFilter = 'all';
+  let storeSortMode = 'default';
+  let storeSearchQuery = '';
+  let storeToastTimer = null;
+
+  function showStoreToast(msg, isError = false) {
+    const el = document.getElementById('store-status-msg');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.toggle('error', isError);
+    el.hidden = false;
+    if (storeToastTimer) clearTimeout(storeToastTimer);
+    storeToastTimer = setTimeout(() => { el.hidden = true; }, 3200);
+  }
+
+  function getChristmasBundlePricing(user) {
+    const items = CHRISTMAS_BUNDLE.itemIds.map(id => SKIN_CATALOG.find(s => s.id === id)).filter(Boolean);
+    const fullRetailTotal = items.reduce((sum, s) => sum + s.cost, 0);
+    const ownedItems = items.filter(s => user && user.ownedSkins.includes(s.id));
+    const missingItems = items.filter(s => !user || !user.ownedSkins.includes(s.id));
+    const missingRetailTotal = missingItems.reduce((sum, s) => sum + s.cost, 0);
+    const finalPrice = missingItems.length === 0
+      ? 0
+      : Math.round((CHRISTMAS_BUNDLE.bundlePrice * missingRetailTotal) / fullRetailTotal);
+    const savings = Math.max(0, missingRetailTotal - finalPrice);
+    return { items, ownedItems, missingItems, fullRetailTotal, missingRetailTotal, finalPrice, savings };
+  }
+
   function getSkinEventKey(skinId) {
     if (!skinId) return null;
     for (const key of Object.keys(EVENT_PACKS)) {
       if (skinId.endsWith(`-${key}`) || (key === 'xmas' && skinId === 'drop-santa')) return key;
     }
     return null;
-  }
-
-  function unlockEventPack(user, eventKey, equipAll = false) {
-    const pack = EVENT_PACKS[eventKey];
-    if (!pack || !user) return;
-    [pack.board, pack.coins, pack.tokens, pack.drop].forEach(id => {
-      if (id && !user.ownedSkins.includes(id)) user.ownedSkins.push(id);
-    });
-    if (equipAll) {
-      user.equipped = {
-        board: pack.board,
-        coins: pack.coins,
-        tokens: pack.tokens,
-        drop: pack.drop
-      };
-    }
   }
   const SKIN_CATALOG = [
     // Boards
@@ -801,6 +829,8 @@
     state.pendingBonusRolls = 0;
     state.validMoves = [];
     state.hoveredPieceId = null;
+    state.botDifficulty = setupConfig.botDifficulty || 'tactical';
+    state.matchStats = { startedAt: Date.now(), totalRolls: 0, specialRolls: 0, captures: 0 };
     Object.keys(lastSidesByPlayer).forEach(k => delete lastSidesByPlayer[k]);
     gameLogEl.innerHTML = '';
 
@@ -916,31 +946,110 @@
     beginTurn();
   }
 
+  function haptic(pattern = 18) {
+    if (!state.hapticsEnabled || typeof navigator === 'undefined' || !navigator.vibrate) return;
+    try { navigator.vibrate(pattern); } catch (_) {}
+  }
+
+  const DAILY_MISSION_TEMPLATES = [
+    { id: 'win_1',     title: 'Win 1 Match',        goal: 1, reward: 120, field: 'wins' },
+    { id: 'capture_2', title: 'Capture 2 Pieces',   goal: 2, reward: 100, field: 'captures' },
+    { id: 'roll_48',   title: 'Roll Chamma/Ashta',  goal: 2, reward: 90,  field: 'specials' }
+  ];
+
+  const ACHIEVEMENTS = [
+    { id: 'first_match', label: 'First Match',     check: u => (u.matches || 0) >= 1 },
+    { id: 'first_win',   label: 'First Victory',   check: u => (u.wins || 0) >= 1 },
+    { id: 'wins_5',      label: '5 Wins Champion', check: u => (u.wins || 0) >= 5 },
+    { id: 'collector',   label: 'Skin Collector',  check: u => (u.ownedSkins || []).length >= 6 },
+    { id: 'level_3',     label: 'Level 3 Royal',   check: u => (u.level || 1) >= 3 }
+  ];
+
+  function getLevelTitle(level) {
+    if (level >= 10) return 'Chamma Legend';
+    if (level >= 6)  return 'Royal Strategist';
+    if (level >= 4)  return 'Spiral Master';
+    if (level >= 2)  return 'Rising Player';
+    return 'Novice';
+  }
+
+  function ensureDailyMissions(user) {
+    const today = todayDateKey();
+    if (!user.dailyMissions || user.dailyMissions.date !== today) {
+      user.dailyMissions = {
+        date: today,
+        progress: { wins: 0, captures: 0, specials: 0 },
+        claimed: {}
+      };
+    }
+  }
+
   function finishMatch(winner) {
     if (state.phase === 'gameover') return; // Prevent duplicate stats/reward grants!
     clearAiTimer();
     state.matchSeq += 1;
     state.phase = 'gameover';
     SoundFX.win();
+    haptic([40, 30, 70]);
 
-    let rewardText = '';
+    const durationSec = state.matchStats.startedAt
+      ? Math.max(1, Math.round((Date.now() - state.matchStats.startedAt) / 1000))
+      : 0;
+    const mins = Math.floor(durationSec / 60);
+    const secs = durationSec % 60;
+    const durLabel = mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
+
+    const localWon =
+      (winner.type === 'player' && winner.player && !winner.player.isAI && winner.player.id === 0) ||
+      (winner.type === 'team' && winner.teamId === 0 && state.players[0] && !state.players[0].isAI);
+    const coinsEarned = localWon ? 250 : 50;
+    const xpEarned = localWon ? 120 : 45;
+
     if (currentUser) {
+      ensureUserDefaults(currentUser);
+      ensureDailyMissions(currentUser);
       currentUser.matches = (Number(currentUser.matches) || 0) + 1;
-      const localWon =
-        (winner.type === 'player' && winner.player && !winner.player.isAI && winner.player.id === 0) ||
-        (winner.type === 'team' && winner.teamId === 0 && state.players[0] && !state.players[0].isAI);
-      const coinsEarned = localWon ? 250 : 50;
       if (localWon) {
         currentUser.wins = (Number(currentUser.wins) || 0) + 1;
+        currentUser.dailyMissions.progress.wins += 1;
       }
       currentUser.coins = (Number(currentUser.coins) || 0) + coinsEarned;
+
+      // XP & Level up (200 XP per level)
+      currentUser.xp = (Number(currentUser.xp) || 0) + xpEarned;
+      while (currentUser.xp >= 200) {
+        currentUser.xp -= 200;
+        currentUser.level = (Number(currentUser.level) || 1) + 1;
+      }
+
+      // Save last 10 completed match summaries
+      if (!Array.isArray(currentUser.history)) currentUser.history = [];
+      currentUser.history.unshift({
+        date: todayDateKey(),
+        mode: state.mode === 'team' ? 'Team Up' : 'FFA',
+        winner: winner.title,
+        won: localWon,
+        duration: durLabel,
+        rolls: state.matchStats.totalRolls,
+        captures: state.matchStats.captures
+      });
+      currentUser.history = currentUser.history.slice(0, 10);
+
       saveUser();
       syncLobbyUI();
-      rewardText = ` (+${coinsEarned} coins earned!)`;
     }
 
     document.getElementById('win-title').textContent = winner.title;
-    document.getElementById('win-subtitle').textContent = `${winner.subtitle}${rewardText}`;
+    document.getElementById('win-subtitle').textContent = `${winner.subtitle}`;
+    const summaryEl = document.getElementById('win-summary-grid');
+    if (summaryEl) {
+      summaryEl.innerHTML = `
+        <div class="stat-box"><strong>${durLabel}</strong><span>Duration</span></div>
+        <div class="stat-box"><strong>${state.matchStats.totalRolls}</strong><span>Rolls</span></div>
+        <div class="stat-box"><strong>+${coinsEarned} 🪙</strong><span>Coins</span></div>
+        <div class="stat-box"><strong>+${xpEarned} XP</strong><span>XP</span></div>
+      `;
+    }
     winModal.hidden = false;
     addLog(winner.title, '#e5b34f');
     renderAll();
@@ -966,9 +1075,20 @@
     const roll = mapWhiteCountToRoll(whiteCount);
 
     // Animate throwing hand & 5 tokens flying from the active player's start checkpoint onto the board!
+    haptic(15);
     await playBoardThrowAnimation(active.id, sides);
     if (state.matchSeq !== mySeq) return; // Abort if player exited or started a new match
     lastSidesByPlayer[active.id] = sides;
+    state.matchStats.totalRolls += 1;
+    if (roll.isSpecial) {
+      state.matchStats.specialRolls += 1;
+      haptic([20, 20, 35]);
+      if (currentUser && !active.isAI) {
+        ensureDailyMissions(currentUser);
+        currentUser.dailyMissions.progress.specials += 1;
+        saveUser();
+      }
+    }
 
     tokensEls.forEach((t, i) => {
       t.classList.remove('rolling');
@@ -1084,7 +1204,9 @@
     renderAll();
 
     if (active.isAI) {
+      const mySeq = state.matchSeq;
       state.aiTimer = setTimeout(() => {
+        if (state.matchSeq !== mySeq || state.phase !== 'await_move') return;
         const bestChoice = chooseAIBestRollAndMove(controlled, usableRolls);
         if (bestChoice) {
           state.selectedRollId = bestChoice.rollEntry.id;
@@ -1092,6 +1214,23 @@
           executeMove(bestChoice.move);
         }
       }, 1350);
+    } else if (state.autoMove) {
+      // Optional auto-move ONLY when exactly 1 legal choice remains across ALL queued rolls
+      const allOptions = [];
+      for (const r of usableRolls) {
+        for (const m of computeValidMoves(controlled, r.value)) {
+          allOptions.push({ r, m });
+        }
+      }
+      if (allOptions.length === 1) {
+        const only = allOptions[0];
+        state.selectedRollId = only.r.id;
+        state.validMoves = [only.m];
+        const mySeq = state.matchSeq;
+        state.aiTimer = setTimeout(() => {
+          if (state.matchSeq === mySeq && state.phase === 'await_move') executeMove(only.m);
+        }, 420);
+      }
     } else if (state.rollQueue.length > 1) {
       showToast(`Pick any collected roll chip (${state.rollQueue.map(r => r.value).join(', ')}) and click a glowing piece.`);
     } else if (state.validMoves.length === 1) {
@@ -1145,33 +1284,39 @@
     return best;
   }
 
-  // ---- AI Move Heuristic ----
+  // ---- AI Move Heuristic (Casual / Tactical / Expert) ----
   function scoreAIMove(move) {
+    const diff = state.botDifficulty || 'tactical';
     const { piece, steps, targetStep, targetCoord, captures, reachesGoal } = move;
-    let score = 0;
 
-    if (reachesGoal) score += 120;
-    if (captures.length > 0) {
-      score += piece.type === 'parent' ? 110 : 85;
-      // Prefer knocking back more advanced pieces
-      score += captures.reduce((sum, c) => sum + c.step * 2, 0);
+    if (diff === 'casual') {
+      let s = targetStep * 0.6 + Math.random() * 65;
+      if (reachesGoal) s += 35;
+      if (captures.length > 0) s += 25;
+      return s;
     }
-    if (isSafeCoord(targetCoord)) score += 28;
-    if (piece.step === 0) score += 18; // Leave start box to get active
-    if (piece.type === 'parent') score += 14; // Even rolls are rarer — use them well!
 
-    // Check if current position is exposed to an enemy of matching type
+    let score = 0;
+    const isExpert = diff === 'expert';
+
+    if (reachesGoal) score += isExpert ? 160 : 120;
+    if (captures.length > 0) {
+      score += piece.type === 'parent' ? (isExpert ? 150 : 110) : (isExpert ? 120 : 85);
+      score += captures.reduce((sum, c) => sum + c.step * (isExpert ? 3 : 2), 0);
+    }
+    if (isSafeCoord(targetCoord)) score += isExpert ? 42 : 28;
+    if (piece.step === 0) score += isExpert ? 24 : 18;
+    if (piece.type === 'parent') score += isExpert ? 22 : 14;
+
     const curCoord = getPieceCoord(piece);
     if (!isSafeCoord(curCoord) && isThreatened(piece, curCoord)) {
-      score += 22;
+      score += isExpert ? 38 : 22;
     }
-    // Small penalty for landing on an exposed square
     if (!isSafeCoord(targetCoord) && isThreatened(piece, targetCoord)) {
-      score -= 12;
+      score -= isExpert ? 28 : 12;
     }
 
-    // Advance progress + tiny randomness for variety
-    score += targetStep * 1.1 + steps * 0.5 + Math.random() * 4;
+    score += targetStep * (isExpert ? 1.5 : 1.1) + steps * 0.5 + Math.random() * (isExpert ? 1.5 : 4);
     return score;
   }
 
@@ -1226,6 +1371,13 @@
       addLog(`<strong>${owner.name}</strong> brought <strong>${piece.type === 'parent' ? 'Parent ★' : 'Child ' + piece.label}</strong> into the center!`, owner.color);
     } else if (captures.length > 0) {
       state.pendingBonusRolls += 1;
+      state.matchStats.captures += captures.length;
+      haptic([30, 20, 45]);
+      if (currentUser && !active.isAI) {
+        ensureDailyMissions(currentUser);
+        currentUser.dailyMissions.progress.captures += captures.length;
+        saveUser();
+      }
       SoundFX.capture();
       const victimNames = [];
       for (const v of captures) {
@@ -2199,28 +2351,20 @@
     if (typeof user.coins !== 'number' || !Number.isFinite(user.coins)) user.coins = 10050;
     if (typeof user.gems !== 'number' || !Number.isFinite(user.gems)) user.gems = 50;
     if (typeof user.signedIn !== 'boolean') user.signedIn = true;
+    if (!Array.isArray(user.presets)) user.presets = [null, null];
+    if (!Array.isArray(user.history)) user.history = [];
+    if (typeof user.xp !== 'number' || !Number.isFinite(user.xp)) user.xp = 0;
+    if (typeof user.autoMove === 'boolean') state.autoMove = user.autoMove;
+    if (typeof user.reducedMotion === 'boolean') state.reducedMotion = user.reducedMotion;
+    if (typeof user.hapticsEnabled === 'boolean') state.hapticsEnabled = user.hapticsEnabled;
+    if (typeof user.colorblindMode === 'boolean') state.colorblindMode = user.colorblindMode;
+    ensureDailyMissions(user);
     // Migrate legacy permanent boolean dailyClaimed -> date string (resets automatically next day!)
     if (!user.dailyClaimDate && user.dailyClaimed === true) {
       user.dailyClaimDate = todayDateKey();
     }
     delete user.dailyClaimed;
-
-    // Auto-grant full event pack for any event skin the player already purchased!
-    const ownedSnapshot = [...user.ownedSkins];
-    ownedSnapshot.forEach(id => {
-      const eventKey = getSkinEventKey(id);
-      if (eventKey) unlockEventPack(user, eventKey, false);
-    });
-
-    // If the user currently has an event board equipped, ensure its matching coins/tokens are equipped too if still classic
-    const eqBoardKey = getSkinEventKey(user.equipped.board);
-    if (eqBoardKey) {
-      const pack = EVENT_PACKS[eqBoardKey];
-      if (user.equipped.coins === 'coins-classic') user.equipped.coins = pack.coins;
-      if (user.equipped.tokens === 'tokens-classic') user.equipped.tokens = pack.tokens;
-      if (eqBoardKey === 'xmas' && user.equipped.drop === 'drop-hand') user.equipped.drop = pack.drop;
-    }
-
+    // Preserve all existing ownership & balances — NO automatic full-pack grants!
     return user;
   }
 
@@ -2504,6 +2648,16 @@
     document.getElementById('btn-settings-path').textContent = state.showPath ? 'On' : 'Off';
     const movesBtn = document.getElementById('btn-settings-moves');
     if (movesBtn) movesBtn.textContent = state.showMoves ? 'On' : 'Off';
+    const autoBtn = document.getElementById('btn-settings-automove');
+    if (autoBtn) autoBtn.textContent = state.autoMove ? 'On' : 'Off';
+    const motionBtn = document.getElementById('btn-settings-motion');
+    if (motionBtn) motionBtn.textContent = state.reducedMotion ? 'On' : 'Off';
+    const hapticBtn = document.getElementById('btn-settings-haptics');
+    if (hapticBtn) hapticBtn.textContent = state.hapticsEnabled ? 'On' : 'Off';
+    const cbBtn = document.getElementById('btn-settings-colorblind');
+    if (cbBtn) cbBtn.textContent = state.colorblindMode ? 'On' : 'Off';
+    document.body.classList.toggle('reduced-motion', Boolean(state.reducedMotion));
+    document.body.classList.toggle('colorblind-mode', Boolean(state.colorblindMode));
     applyEquippedSkins();
     initSnowLayer();
     if (typeof syncDailyBonusButton === 'function') syncDailyBonusButton();
@@ -2511,64 +2665,131 @@
     renderFriendsList();
   }
 
+  function populateStoreEventFilter() {
+    const sel = document.getElementById('store-event-filter');
+    if (!sel || sel.options.length > 1) return;
+    const keys = Array.from(new Set(SKIN_CATALOG.map(s => getSkinEventKey(s.id) || 'classic')));
+    const labels = { classic: 'Classic', xmas: 'Christmas', diwali: 'Diwali', halloween: 'Halloween', galaxy: 'Galaxy Neon', royal: 'Royal Palace' };
+    keys.forEach(k => {
+      const opt = document.createElement('option');
+      opt.value = k;
+      opt.textContent = labels[k] || k;
+      sel.appendChild(opt);
+    });
+  }
+
+  function syncLoadoutPresetButtons() {
+    if (!currentUser) return;
+    ensureUserDefaults(currentUser);
+    [0, 1].forEach(idx => {
+      const loadBtn = document.getElementById(`btn-preset-load-${idx + 1}`);
+      if (loadBtn) loadBtn.disabled = !currentUser.presets[idx];
+    });
+  }
+
   function renderStoreSkins() {
     const gridEl = document.getElementById('store-skins-grid');
+    const emptyEl = document.getElementById('store-empty-state');
+    const countEl = document.getElementById('store-match-count');
     if (!gridEl || !currentUser) return;
     ensureUserDefaults(currentUser);
+    populateStoreEventFilter();
+    syncLoadoutPresetButtons();
 
+    // Update Christmas Bundle card with partial-ownership pricing & savings
     const bundleBtn = document.getElementById('btn-buy-xmas-bundle');
-    const xmasIds = ['board-xmas', 'coins-xmas', 'tokens-xmas', 'drop-santa'];
+    const bundleMetaEl = document.getElementById('xmas-bundle-meta');
+    const bundleSavingsEl = document.getElementById('xmas-bundle-savings');
+    const bp = getChristmasBundlePricing(currentUser);
     if (bundleBtn) {
-      const ownsAll = xmasIds.every(id => currentUser.ownedSkins.includes(id));
-      bundleBtn.textContent = ownsAll ? 'Owned' : '2,000 🪙';
-      bundleBtn.disabled = ownsAll;
+      if (bp.missingItems.length === 0) {
+        bundleBtn.textContent = 'All Owned';
+        bundleBtn.disabled = true;
+        if (bundleMetaEl) bundleMetaEl.textContent = '4/4 owned (Board, Coins, Tokens, Sleigh)';
+        if (bundleSavingsEl) bundleSavingsEl.textContent = 'Collection Complete!';
+      } else {
+        bundleBtn.textContent = `${formatNumber(bp.finalPrice)} 🪙`;
+        bundleBtn.disabled = false;
+        bundleBtn.classList.toggle('btn-insufficient', currentUser.coins < bp.finalPrice);
+        if (bundleMetaEl) {
+          bundleMetaEl.textContent = `${bp.ownedItems.length}/4 owned • Missing: ${bp.missingItems.map(i => i.name.replace('Christmas ', '')).join(', ')}`;
+        }
+        if (bundleSavingsEl) {
+          bundleSavingsEl.textContent = `Retail ${formatNumber(bp.missingRetailTotal)} → Save ${formatNumber(bp.savings)} 🪙`;
+        }
+      }
     }
 
-    const filteredCatalog = activeSkinFilter === 'all'
-      ? SKIN_CATALOG
-      : SKIN_CATALOG.filter(s => s.category === activeSkinFilter);
+    // Apply combined filters: Category + Event + Ownership + Search + Sort
+    const q = storeSearchQuery.trim().toLowerCase();
+    let filtered = SKIN_CATALOG.filter(skin => {
+      if (activeSkinFilter !== 'all' && skin.category !== activeSkinFilter) return false;
+      const ev = getSkinEventKey(skin.id) || 'classic';
+      if (storeEventFilter !== 'all' && ev !== storeEventFilter) return false;
+      const owned = currentUser.ownedSkins.includes(skin.id);
+      if (storeOwnedFilter === 'owned' && !owned) return false;
+      if (storeOwnedFilter === 'unowned' && owned) return false;
+      if (q && !`${skin.name} ${skin.desc} ${skin.badge || ''} ${ev}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
 
-    gridEl.innerHTML = filteredCatalog.map(skin => {
+    if (storeSortMode === 'price-asc') {
+      filtered = [...filtered].sort((a, b) => a.cost - b.cost);
+    } else if (storeSortMode === 'price-desc') {
+      filtered = [...filtered].sort((a, b) => b.cost - a.cost);
+    }
+
+    if (countEl) countEl.textContent = `(${filtered.length} ${filtered.length === 1 ? 'item' : 'items'})`;
+    if (emptyEl) emptyEl.hidden = filtered.length > 0;
+
+    gridEl.innerHTML = filtered.map(skin => {
       const owned = currentUser.ownedSkins.includes(skin.id);
       const equipped = currentUser.equipped[skin.category] === skin.id;
-      const badgeHtml = skin.badge ? `<span class="skin-badge">${skin.badge}</span>` : '';
+      const canAfford = currentUser.coins >= skin.cost;
+      const badgeHtml = skin.badge ? `<span class="skin-badge">${escapeHtml(skin.badge)}</span>` : '';
       let btnHtml;
       if (equipped) {
         btnHtml = `<button type="button" class="lk-btn-outline-sm" disabled>Equipped</button>`;
       } else if (owned) {
-        btnHtml = `<button type="button" class="lk-btn-gold-sm" data-equip-skin="${skin.id}">Equip</button>`;
+        btnHtml = `<button type="button" class="lk-btn-gold-sm" data-equip-skin="${escapeHtml(skin.id)}">Equip</button>`;
       } else {
-        btnHtml = `<button type="button" class="lk-btn-gold-sm" data-buy-skin="${skin.id}">${formatNumber(skin.cost)} 🪙</button>`;
+        btnHtml = `<button type="button" class="lk-btn-gold-sm${canAfford ? '' : ' btn-insufficient'}" data-buy-skin="${escapeHtml(skin.id)}">${formatNumber(skin.cost)} 🪙</button>`;
       }
       return `
         <div class="store-item skin-card${equipped ? ' equipped' : ''}">
           ${badgeHtml}
           <span class="store-ico">${skin.icon}</span>
-          <strong>${skin.name}</strong>
-          <span>${skin.desc}</span>
-          ${btnHtml}
+          <strong>${escapeHtml(skin.name)}</strong>
+          <span>${escapeHtml(skin.desc)}</span>
+          <div class="preview-btn-row">
+            <button type="button" class="lk-btn-outline-sm" data-preview-skin="${escapeHtml(skin.id)}">👁</button>
+            ${btnHtml}
+          </div>
         </div>
       `;
     }).join('');
 
+    gridEl.querySelectorAll('[data-preview-skin]').forEach(btn => {
+      btn.addEventListener('click', () => openCosmeticPreview(btn.dataset.previewSkin));
+    });
+
+    // Individual item purchase ONLY — charges exact listed price, unlocks ONLY that item, equips ONLY its category
     gridEl.querySelectorAll('[data-buy-skin]').forEach(btn => {
       btn.addEventListener('click', () => {
+        if (btn.disabled) return;
         const skin = SKIN_CATALOG.find(s => s.id === btn.dataset.buySkin);
-        if (!skin || currentUser.coins < skin.cost) {
-          alert('Not enough coins! Claim your Daily Bonus or exchange Diamonds.');
+        if (!skin || !skin.category || currentUser.ownedSkins.includes(skin.id)) return;
+        if (currentUser.coins < skin.cost) {
+          showStoreToast(`Not enough coins! Need ${formatNumber(skin.cost - currentUser.coins)} more coins.`, true);
           return;
         }
+        btn.disabled = true;
         currentUser.coins -= skin.cost;
-        const eventKey = getSkinEventKey(skin.id);
-        if (eventKey) {
-          // Unlock AND equip the entire event pack (Board + Coins + Tokens + Drop)!
-          unlockEventPack(currentUser, eventKey, true);
-        } else {
-          if (!currentUser.ownedSkins.includes(skin.id)) currentUser.ownedSkins.push(skin.id);
-          currentUser.equipped[skin.category] = skin.id;
-        }
+        currentUser.ownedSkins.push(skin.id);
+        currentUser.equipped[skin.category] = skin.id;
         SoundFX.buy();
         saveUser();
+        showStoreToast(`Purchased & equipped ${skin.name}!`);
         syncLobbyUI();
       });
     });
@@ -2576,10 +2797,11 @@
     gridEl.querySelectorAll('[data-equip-skin]').forEach(btn => {
       btn.addEventListener('click', () => {
         const skin = SKIN_CATALOG.find(s => s.id === btn.dataset.equipSkin);
-        if (!skin) return;
+        if (!skin || !currentUser.ownedSkins.includes(skin.id)) return;
         currentUser.equipped[skin.category] = skin.id;
         SoundFX.buy();
         saveUser();
+        showStoreToast(`Equipped ${skin.name}!`);
         syncLobbyUI();
       });
     });
@@ -2615,6 +2837,41 @@
     document.getElementById('stat-wins').textContent = formatNumber(currentUser.wins || 0);
     document.getElementById('stat-gems').textContent = formatNumber(currentUser.gems || 0);
     document.getElementById('stat-coins').textContent = formatNumber(currentUser.coins || 0);
+    const lvl = currentUser.level || 1;
+    const xp = currentUser.xp || 0;
+    document.getElementById('profile-title-badge').textContent = getLevelTitle(lvl);
+    document.getElementById('profile-xp-text').textContent = `${xp} / 200 XP`;
+    document.getElementById('profile-xp-fill').style.width = `${Math.min(100, Math.round((xp / 200) * 100))}%`;
+
+    const achEl = document.getElementById('profile-achievements');
+    if (achEl) {
+      achEl.innerHTML = ACHIEVEMENTS.map(a => {
+        const done = a.check(currentUser);
+        return `<span class="ach-chip${done ? ' unlocked' : ''}">${done ? '✓ ' : '🔒 '}${escapeHtml(a.label)}</span>`;
+      }).join('');
+    }
+
+    const histEl = document.getElementById('profile-match-history');
+    if (histEl) {
+      histEl.innerHTML = '';
+      const hist = currentUser.history || [];
+      if (!hist.length) {
+        const emptyLi = document.createElement('li');
+        emptyLi.textContent = 'No completed matches yet.';
+        histEl.appendChild(emptyLi);
+      } else {
+        hist.forEach(h => {
+          const li = document.createElement('li');
+          if (h.won) li.classList.add('won');
+          const left = document.createElement('span');
+          left.textContent = `${h.won ? '🏆' : '•'} ${h.mode} — ${h.winner}`;
+          const right = document.createElement('span');
+          right.textContent = `${h.duration || ''} • ${h.date || ''}`;
+          li.append(left, right);
+          histEl.appendChild(li);
+        });
+      }
+    }
     renderAvatarPicker();
     profileModal.hidden = false;
   }
@@ -2662,6 +2919,10 @@
   }
 
   function openSetupFor(scope) {
+    // Block Online route completely when ONLINE_MULTIPLAYER_ENABLED is false
+    if (scope === 'online' && !ONLINE_MULTIPLAYER_ENABLED) {
+      scope = 'offline';
+    }
     setupConfig.playScope = scope;
     setupTitleEl.textContent = scope === 'online' ? 'Online Match' : 'Offline Match';
     setupSubtitleEl.textContent = scope === 'online'
@@ -2823,27 +3084,103 @@
     SoundFX.setEventMusic(getActiveEventTheme());
   });
 
-  // Christmas Bundle purchase (unlocks & equips all 4 Christmas skins at a discount!)
+  // Christmas Bundle purchase — charges discounted price for MISSING items only!
+  // Formula: round(bundlePrice * missingItemsRetailTotal / fullRetailTotal)
   document.getElementById('btn-buy-xmas-bundle').addEventListener('click', () => {
     if (!currentUser) return;
-    const bundleCost = 2000;
-    if (currentUser.coins < bundleCost) {
-      alert('Not enough coins! Claim your Daily Bonus or exchange Diamonds.');
+    ensureUserDefaults(currentUser);
+    const bp = getChristmasBundlePricing(currentUser);
+    if (bp.missingItems.length === 0) {
+      showStoreToast('You already own all items in the Christmas Bundle!');
       return;
     }
-    currentUser.coins -= bundleCost;
-    ['board-xmas', 'coins-xmas', 'tokens-xmas', 'drop-santa'].forEach(id => {
-      if (!currentUser.ownedSkins.includes(id)) currentUser.ownedSkins.push(id);
+    if (currentUser.coins < bp.finalPrice) {
+      showStoreToast(`Not enough coins! Need ${formatNumber(bp.finalPrice - currentUser.coins)} more coins for the bundle.`, true);
+      return;
+    }
+    currentUser.coins -= bp.finalPrice;
+    bp.missingItems.forEach(item => {
+      if (!currentUser.ownedSkins.includes(item.id)) currentUser.ownedSkins.push(item.id);
     });
-    currentUser.equipped = {
-      board: 'board-xmas',
-      coins: 'coins-xmas',
-      tokens: 'tokens-xmas',
-      drop: 'drop-santa'
-    };
+    SoundFX.buy();
+    saveUser();
+    showStoreToast(`Unlocked ${bp.missingItems.length} item(s) for ${formatNumber(bp.finalPrice)} 🪙 (saved ${formatNumber(bp.savings)} 🪙)!`);
+    syncLobbyUI();
+  });
+
+  // Store filter, sort, search & clear handlers
+  document.getElementById('store-event-filter').addEventListener('change', (e) => {
+    storeEventFilter = e.target.value;
+    renderStoreSkins();
+  });
+  document.getElementById('store-owned-filter').addEventListener('change', (e) => {
+    storeOwnedFilter = e.target.value;
+    renderStoreSkins();
+  });
+  document.getElementById('store-sort-select').addEventListener('change', (e) => {
+    storeSortMode = e.target.value;
+    renderStoreSkins();
+  });
+  document.getElementById('store-search-input').addEventListener('input', (e) => {
+    storeSearchQuery = e.target.value;
+    renderStoreSkins();
+  });
+  document.getElementById('btn-clear-store-filters').addEventListener('click', () => {
+    activeSkinFilter = 'all';
+    storeEventFilter = 'all';
+    storeOwnedFilter = 'all';
+    storeSortMode = 'default';
+    storeSearchQuery = '';
+    document.querySelectorAll('#skin-filter-tabs .skin-filter-btn').forEach(b => b.classList.toggle('active', b.dataset.skinFilter === 'all'));
+    document.getElementById('store-event-filter').value = 'all';
+    document.getElementById('store-owned-filter').value = 'all';
+    document.getElementById('store-sort-select').value = 'default';
+    document.getElementById('store-search-input').value = '';
+    renderStoreSkins();
+  });
+
+  // Saved Loadout Presets (owned items only) + Match Theme
+  [0, 1].forEach(idx => {
+    document.getElementById(`btn-preset-save-${idx + 1}`).addEventListener('click', () => {
+      if (!currentUser) return;
+      ensureUserDefaults(currentUser);
+      currentUser.presets[idx] = { ...currentUser.equipped };
+      saveUser();
+      syncLoadoutPresetButtons();
+      showStoreToast(`Saved current loadout to Preset ${idx + 1}!`);
+    });
+    document.getElementById(`btn-preset-load-${idx + 1}`).addEventListener('click', () => {
+      if (!currentUser || !currentUser.presets[idx]) return;
+      const preset = currentUser.presets[idx];
+      Object.keys(DEFAULT_EQUIPPED).forEach(cat => {
+        if (preset[cat] && currentUser.ownedSkins.includes(preset[cat])) {
+          currentUser.equipped[cat] = preset[cat];
+        }
+      });
+      SoundFX.buy();
+      saveUser();
+      syncLobbyUI();
+      showStoreToast(`Loaded Preset ${idx + 1}!`);
+    });
+  });
+
+  document.getElementById('btn-match-owned-theme').addEventListener('click', () => {
+    if (!currentUser) return;
+    const ev = getActiveEventTheme();
+    const pack = EVENT_PACKS[ev];
+    if (!pack) {
+      currentUser.equipped = { ...DEFAULT_EQUIPPED };
+    } else {
+      ['board', 'coins', 'tokens', 'drop'].forEach(cat => {
+        if (pack[cat] && currentUser.ownedSkins.includes(pack[cat])) {
+          currentUser.equipped[cat] = pack[cat];
+        }
+      });
+    }
     SoundFX.buy();
     saveUser();
     syncLobbyUI();
+    showStoreToast(`Matched owned items for ${ev === 'classic' ? 'Classic' : ev.toUpperCase()} theme!`);
   });
 
   document.getElementById('btn-lobby-settings').addEventListener('click', () => {
@@ -2863,6 +3200,230 @@
     e.currentTarget.textContent = state.showMoves ? 'On' : 'Off';
     renderHighlights();
   });
+  document.getElementById('btn-settings-automove').addEventListener('click', (e) => {
+    state.autoMove = !state.autoMove;
+    e.currentTarget.textContent = state.autoMove ? 'On' : 'Off';
+    if (currentUser) { currentUser.autoMove = state.autoMove; saveUser(); }
+  });
+  document.getElementById('btn-settings-motion').addEventListener('click', (e) => {
+    state.reducedMotion = !state.reducedMotion;
+    e.currentTarget.textContent = state.reducedMotion ? 'On' : 'Off';
+    document.body.classList.toggle('reduced-motion', state.reducedMotion);
+    if (currentUser) { currentUser.reducedMotion = state.reducedMotion; saveUser(); }
+  });
+  document.getElementById('btn-settings-haptics').addEventListener('click', (e) => {
+    state.hapticsEnabled = !state.hapticsEnabled;
+    e.currentTarget.textContent = state.hapticsEnabled ? 'On' : 'Off';
+    if (currentUser) { currentUser.hapticsEnabled = state.hapticsEnabled; saveUser(); }
+    if (state.hapticsEnabled) haptic(20);
+  });
+  document.getElementById('btn-settings-colorblind').addEventListener('click', (e) => {
+    state.colorblindMode = !state.colorblindMode;
+    e.currentTarget.textContent = state.colorblindMode ? 'On' : 'Off';
+    document.body.classList.toggle('colorblind-mode', state.colorblindMode);
+    if (currentUser) { currentUser.colorblindMode = state.colorblindMode; saveUser(); }
+  });
+
+  // Bot difficulty selector
+  document.querySelectorAll('#bot-difficulty-selector .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#bot-difficulty-selector .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      setupConfig.botDifficulty = btn.dataset.diff;
+    });
+  });
+
+  // Quick Play (instant 2P Offline vs Tactical Bot)
+  document.getElementById('btn-quick-play').addEventListener('click', () => {
+    setupConfig.playScope = 'offline';
+    setupConfig.mode = 'ffa';
+    setupConfig.playerCount = 2;
+    setupConfig.seats = ['human', 'off', 'ai', 'off'];
+    setupConfig.botDifficulty = 'tactical';
+    if (currentUser && currentUser.name) setupConfig.names[0] = currentUser.name;
+    setupConfig.names[2] = 'Royal Bot';
+    matchSubtitleEl.textContent = 'Offline • Quick 2P';
+    showScreen('game');
+    startNewMatch();
+  });
+
+  // Rematch (keeps seats, teams, piece types & settings, resets board)
+  document.getElementById('btn-rematch').addEventListener('click', () => {
+    winModal.hidden = true;
+    startNewMatch();
+  });
+
+  // Daily Missions Modal
+  const missionsModal = document.getElementById('missions-modal');
+  function renderMissionsModal() {
+    if (!currentUser) return;
+    ensureDailyMissions(currentUser);
+    const listEl = document.getElementById('missions-list');
+    listEl.innerHTML = '';
+    DAILY_MISSION_TEMPLATES.forEach(m => {
+      const prog = Math.min(m.goal, Number(currentUser.dailyMissions.progress[m.field]) || 0);
+      const claimed = Boolean(currentUser.dailyMissions.claimed[m.id]);
+      const ready = prog >= m.goal && !claimed;
+
+      const card = document.createElement('div');
+      card.className = 'mission-card';
+      const info = document.createElement('div');
+      info.className = 'mission-info';
+      const strong = document.createElement('strong');
+      strong.textContent = m.title;
+      const span = document.createElement('span');
+      span.textContent = `Progress: ${prog}/${m.goal} • Reward: +${m.reward} 🪙`;
+      info.append(strong, span);
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = claimed ? 'lk-btn-outline-sm' : 'lk-btn-gold-sm';
+      btn.textContent = claimed ? 'Claimed' : ready ? 'Claim' : `${prog}/${m.goal}`;
+      btn.disabled = !ready;
+      if (ready) {
+        btn.addEventListener('click', () => {
+          if (currentUser.dailyMissions.claimed[m.id]) return;
+          currentUser.dailyMissions.claimed[m.id] = true;
+          currentUser.coins = (Number(currentUser.coins) || 0) + m.reward;
+          SoundFX.buy();
+          saveUser();
+          syncLobbyUI();
+          renderMissionsModal();
+        });
+      }
+      card.append(info, btn);
+      listEl.appendChild(card);
+    });
+  }
+  document.getElementById('btn-open-missions').addEventListener('click', () => {
+    renderMissionsModal();
+    missionsModal.hidden = false;
+  });
+  document.getElementById('btn-close-missions').addEventListener('click', () => { missionsModal.hidden = true; });
+
+  // Interactive Guided Tutorial Modal
+  const TUTORIAL_STEPS = [
+    { ico: '🪙', title: '1. Five Two-Sided Tokens', body: 'Each roll throws 5 black/white tokens: 1W = 1, 2W = 2, 3W = 3, 4W = 4 (Chamma — roll again!), 5W or 0W = 8 (Ashta — roll again!).' },
+    { ico: '🚪', title: '2. Opening Your Seat', body: 'Your coins stay safely in your starting X box until you roll Chamma (4) or Ashta (8). After that, any valid roll moves them.' },
+    { ico: '★', title: '3. Parent vs Child Rules', body: 'You have 3 Child coins (move full roll, capture enemy Child only) and 1 larger Parent coin marked ★ (moves roll ÷ 2 on even rolls only, captures enemy Parent only).' },
+    { ico: '🛡️', title: '4. Safe X Boxes & Single Occupancy', body: 'All 5 X boxes are safe — no captures happen there. Outside X boxes, no two pieces can share the same cell unless a matching-type enemy is captured.' },
+    { ico: '🎯', title: '5. Collected Bonus Rolls', body: 'When you roll Chamma (4) or Ashta (8), keep rolling until you get 1, 2, or 3. Then click any collected roll chip beside your ★ button to choose your move order!' },
+    { ico: '🏆', title: '6. Exact Finishing & Team Up', body: 'Land exactly in the center HOME X box to finish a coin. In Team Up (2 vs 2), once you finish all 4 of your coins, you roll and move your teammate’s coins!' }
+  ];
+  let tutIdx = 0;
+  const tutorialModal = document.getElementById('tutorial-modal');
+  function renderTutorialStep() {
+    const s = TUTORIAL_STEPS[tutIdx];
+    document.getElementById('tutorial-step-counter').textContent = `Step ${tutIdx + 1} of ${TUTORIAL_STEPS.length}`;
+    document.getElementById('tutorial-body').innerHTML = `<span class="tut-ico">${s.ico}</span><h3>${escapeHtml(s.title)}</h3><p>${escapeHtml(s.body)}</p>`;
+    document.getElementById('btn-tut-prev').disabled = tutIdx === 0;
+    document.getElementById('btn-tut-next').textContent = tutIdx === TUTORIAL_STEPS.length - 1 ? 'Done ✓' : 'Next →';
+  }
+  document.getElementById('btn-open-tutorial').addEventListener('click', () => {
+    tutIdx = 0;
+    renderTutorialStep();
+    tutorialModal.hidden = false;
+  });
+  document.getElementById('btn-close-tutorial').addEventListener('click', () => { tutorialModal.hidden = true; });
+  document.getElementById('btn-tut-prev').addEventListener('click', () => { if (tutIdx > 0) { tutIdx--; renderTutorialStep(); } });
+  document.getElementById('btn-tut-next').addEventListener('click', () => {
+    if (tutIdx < TUTORIAL_STEPS.length - 1) { tutIdx++; renderTutorialStep(); }
+    else { tutorialModal.hidden = true; }
+  });
+
+  // Quick Emotes (English + Telugu presets)
+  const EMOTES = ['👏 Well Played!', '🔥 Amazing!', '😄 Haha!', '😅 Oops!', '🙏 సూపర్!', '🏆 శభాష్!', '😮 అయ్యో!', '🎉 చక్కగా ఆడావు!'];
+  const emotesModal = document.getElementById('emotes-modal');
+  const emotesGrid = document.getElementById('emotes-grid');
+  if (emotesGrid) {
+    emotesGrid.innerHTML = EMOTES.map(txt => `<button type="button" class="emote-btn">${escapeHtml(txt)}</button>`).join('');
+    emotesGrid.querySelectorAll('.emote-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        emotesModal.hidden = true;
+        const active = getActivePlayer();
+        const card = active ? document.getElementById(`player-card-${active.id}`) : null;
+        if (!card) return;
+        const bubble = document.createElement('div');
+        bubble.className = 'floating-emote';
+        bubble.textContent = btn.textContent;
+        card.appendChild(bubble);
+        SoundFX.click();
+        setTimeout(() => bubble.remove(), 2200);
+      });
+    });
+  }
+  document.getElementById('btn-open-emotes').addEventListener('click', () => { emotesModal.hidden = false; });
+  document.getElementById('btn-close-emotes').addEventListener('click', () => { emotesModal.hidden = true; });
+
+  // Store Mini-Board Cosmetic Preview Modal (non-destructive; never spends or saves on Cancel)
+  const previewModal = document.getElementById('preview-modal');
+  function openCosmeticPreview(skinId) {
+    const skin = SKIN_CATALOG.find(s => s.id === skinId);
+    if (!skin) return;
+    document.getElementById('preview-title').textContent = `${skin.icon} ${skin.name}`;
+    document.getElementById('preview-subtitle').textContent = skin.desc;
+    const mini = document.getElementById('preview-mini-board');
+    const safeKeys = new Set(['0,2', '2,0', '2,4', '4,2']);
+    const frameColors = {
+      'board-xmas': '#14532d',
+      'board-diwali': '#7e22ce',
+      'board-halloween': '#9a3412',
+      'board-galaxy': '#0f172a',
+      'board-royal': '#065f46',
+      'board-classic': '#5b3b24'
+    };
+    const ev = getSkinEventKey(skin.id) || 'classic';
+    mini.style.borderColor = frameColors[`board-${ev}`] || '#5b3b24';
+    mini.innerHTML = '';
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 5; c++) {
+        const cell = document.createElement('div');
+        const key = `${r},${c}`;
+        cell.className = `preview-mini-cell${key === '2,2' ? ' goal' : safeKeys.has(key) ? ' safe' : ''}`;
+        if (key === '2,2' || key === '4,2') cell.textContent = skin.icon;
+        mini.appendChild(cell);
+      }
+    }
+    const owned = currentUser && currentUser.ownedSkins.includes(skin.id);
+    const equipped = currentUser && currentUser.equipped[skin.category] === skin.id;
+    const actBtn = document.getElementById('btn-preview-action');
+    if (equipped) {
+      actBtn.textContent = 'Equipped';
+      actBtn.disabled = true;
+      actBtn.onclick = null;
+    } else if (owned) {
+      actBtn.textContent = 'Equip';
+      actBtn.disabled = false;
+      actBtn.onclick = () => {
+        currentUser.equipped[skin.category] = skin.id;
+        SoundFX.buy();
+        saveUser();
+        syncLobbyUI();
+        previewModal.hidden = true;
+      };
+    } else {
+      actBtn.textContent = `Buy (${formatNumber(skin.cost)} 🪙)`;
+      actBtn.disabled = false;
+      actBtn.onclick = () => {
+        if (currentUser.coins < skin.cost) {
+          showStoreToast(`Not enough coins! Need ${formatNumber(skin.cost - currentUser.coins)} more coins.`, true);
+          previewModal.hidden = true;
+          return;
+        }
+        currentUser.coins -= skin.cost;
+        currentUser.ownedSkins.push(skin.id);
+        currentUser.equipped[skin.category] = skin.id;
+        SoundFX.buy();
+        saveUser();
+        showStoreToast(`Purchased & equipped ${skin.name}!`);
+        syncLobbyUI();
+        previewModal.hidden = true;
+      };
+    }
+    previewModal.hidden = false;
+  }
+  document.getElementById('btn-close-preview').addEventListener('click', () => { previewModal.hidden = true; });
+  document.getElementById('btn-preview-cancel').addEventListener('click', () => { previewModal.hidden = true; });
   document.getElementById('btn-settings-rules').addEventListener('click', () => {
     settingsModal.hidden = true;
     rulesModal.hidden = false;
@@ -2939,10 +3500,15 @@
       if (!currentUser) return;
       const cost = Number(btn.dataset.gemCost);
       const gain = Number(btn.dataset.buyCoins);
-      if (currentUser.gems < cost) return;
+      if (currentUser.gems < cost) {
+        showStoreToast(`Not enough Gems! Need ${cost - currentUser.gems} more Gems.`, true);
+        return;
+      }
       currentUser.gems -= cost;
       currentUser.coins += gain;
+      SoundFX.buy();
       saveUser();
+      showStoreToast(`Exchanged ${cost} 💎 for ${formatNumber(gain)} 🪙!`);
       syncLobbyUI();
     });
   });
@@ -2952,10 +3518,15 @@
       if (!currentUser) return;
       const cost = Number(btn.dataset.coinCost);
       const gain = Number(btn.dataset.buyGems);
-      if (currentUser.coins < cost) return;
+      if (currentUser.coins < cost) {
+        showStoreToast(`Not enough Coins! Need ${formatNumber(cost - currentUser.coins)} more Coins.`, true);
+        return;
+      }
       currentUser.coins -= cost;
       currentUser.gems += gain;
+      SoundFX.buy();
       saveUser();
+      showStoreToast(`Exchanged ${formatNumber(cost)} 🪙 for ${gain} 💎!`);
       syncLobbyUI();
     });
   });
@@ -3177,6 +3748,16 @@
   renderSetupSeats();
   renderPlayerCards();
   initSnowLayer();
+
+  // Hide Online multiplayer entry points cleanly when ONLINE_MULTIPLAYER_ENABLED === false
+  if (!ONLINE_MULTIPLAYER_ENABLED) {
+    const onlineCard = document.getElementById('btn-open-online');
+    if (onlineCard) onlineCard.hidden = true;
+    const modeGrid = document.querySelector('.lobby-mode-cards');
+    if (modeGrid) modeGrid.classList.add('single-mode');
+    const onlineRoom = document.getElementById('online-room-box');
+    if (onlineRoom) onlineRoom.hidden = true;
+  }
 
   // Register PWA Service Worker for offline installability (GitHub Pages compatible relative path)
   if ('serviceWorker' in navigator) {

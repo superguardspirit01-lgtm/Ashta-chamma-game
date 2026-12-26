@@ -80,7 +80,7 @@
           ✉<span id="mail-badge" class="lk-notif-dot">1</span>
         </button>
 
-        <button type="button" class="lk-currency-pill gems" id="btn-gems-plus" title="Diamonds">
+        <button type="button" class="lk-currency-pill gems" id="btn-gems-plus" title="Gems">
           <span class="cur-ico">💎</span>
           <b id="lobby-gems">50</b>
           <span class="cur-plus">+</span>
@@ -134,6 +134,12 @@
             </div>
           </button>
         </div>
+
+        <div class="lobby-quick-row">
+          <button type="button" id="btn-quick-play" class="lk-pill-action">⚡ Quick Play (2P)</button>
+          <button type="button" id="btn-open-missions" class="lk-pill-action">🎯 Missions</button>
+          <button type="button" id="btn-open-tutorial" class="lk-pill-action">📘 Tutorial</button>
+        </div>
       </div>
 
       <!-- FRIENDS TAB -->
@@ -175,19 +181,31 @@
             </div>
             <div class="store-item">
               <span class="store-ico">💎</span>
-              <strong>Diamond Pouch</strong>
+              <strong>Gem Pouch</strong>
               <span>+15 Gems</span>
               <button type="button" class="lk-btn-gold-sm" data-buy-gems="15" data-coin-cost="1000">1,000 🪙</button>
             </div>
-            <div class="store-item event-bundle">
+            <div class="store-item event-bundle" id="xmas-bundle-card">
               <span class="store-ico">🎅</span>
               <strong>Christmas Bundle</strong>
-              <span>Board + Coins + Tokens + Sleigh</span>
+              <span id="xmas-bundle-meta">Board + Coins + Tokens + Sleigh</span>
+              <span id="xmas-bundle-savings" class="bundle-savings">Save 900 🪙</span>
               <button type="button" class="lk-btn-gold-sm" id="btn-buy-xmas-bundle">2,000 🪙</button>
             </div>
           </div>
 
-          <div class="store-section-label">🎉 Event Special Skins</div>
+          <div id="store-status-msg" class="store-status-msg" role="status" aria-live="polite" hidden></div>
+
+          <div class="store-section-label">🎛 Saved Loadouts (Owned Items)</div>
+          <div class="loadout-presets-row">
+            <button type="button" class="lk-btn-outline-sm" id="btn-preset-save-1">Save Preset 1</button>
+            <button type="button" class="lk-btn-gold-sm" id="btn-preset-load-1" disabled>Load 1</button>
+            <button type="button" class="lk-btn-outline-sm" id="btn-preset-save-2">Save Preset 2</button>
+            <button type="button" class="lk-btn-gold-sm" id="btn-preset-load-2" disabled>Load 2</button>
+            <button type="button" class="lk-btn-outline-sm" id="btn-match-owned-theme" title="Equip owned items matching current board">Match Theme</button>
+          </div>
+
+          <div class="store-section-label">🎉 Event Special Skins <span id="store-match-count" class="store-match-count"></span></div>
           <div id="skin-filter-tabs" class="skin-filter-tabs">
             <button type="button" class="skin-filter-btn active" data-skin-filter="all">All</button>
             <button type="button" class="skin-filter-btn" data-skin-filter="board">Boards</button>
@@ -195,7 +213,29 @@
             <button type="button" class="skin-filter-btn" data-skin-filter="tokens">Tokens</button>
             <button type="button" class="skin-filter-btn" data-skin-filter="drop">Drops</button>
           </div>
+
+          <div class="store-filter-panel">
+            <select id="store-event-filter" class="store-ctrl" aria-label="Filter by event">
+              <option value="all">All Events</option>
+            </select>
+            <select id="store-owned-filter" class="store-ctrl" aria-label="Filter by ownership">
+              <option value="all">All Items</option>
+              <option value="owned">Owned</option>
+              <option value="unowned">Not Owned</option>
+            </select>
+            <select id="store-sort-select" class="store-ctrl" aria-label="Sort by price">
+              <option value="default">Sort: Default</option>
+              <option value="price-asc">Price: Low → High</option>
+              <option value="price-desc">Price: High → Low</option>
+            </select>
+            <input id="store-search-input" class="store-ctrl store-search" type="search" placeholder="Search skins…" aria-label="Search skins" />
+          </div>
+
           <div id="store-skins-grid" class="store-grid"></div>
+          <div id="store-empty-state" class="store-empty-state" hidden>
+            <p>No items match your current filters.</p>
+            <button type="button" id="btn-clear-store-filters" class="lk-btn-gold-sm">Clear Filters</button>
+          </div>
         </div>
       </div>
     </main>
@@ -250,6 +290,9 @@
         </button>
         <button id="btn-open-log" class="btn-icon" title="Match Log">
           <span class="icon">📜</span> <span class="btn-label">Log</span>
+        </button>
+        <button id="btn-open-emotes" class="btn-icon" title="Quick Emotes">
+          <span class="icon">💬</span> <span class="btn-label">Emote</span>
         </button>
         <button id="btn-rules" class="btn-icon" title="View game rules">
           <span class="icon">?</span> <span class="btn-label">Rules</span>
@@ -393,6 +436,15 @@
         <div id="seats-config" class="seats-config"></div>
       </div>
 
+      <div class="setup-section" id="bot-difficulty-section">
+        <label class="field-label">Bot Difficulty</label>
+        <div class="segmented-3" id="bot-difficulty-selector">
+          <button type="button" class="seg-btn" data-diff="casual">Casual</button>
+          <button type="button" class="seg-btn active" data-diff="tactical">Tactical</button>
+          <button type="button" class="seg-btn" data-diff="expert">Expert</button>
+        </div>
+      </div>
+
       <div class="modal-footer">
         <button id="btn-start-match" class="btn-primary-lg">Start Game</button>
       </div>
@@ -434,8 +486,26 @@
       <div class="profile-stats-grid">
         <div class="stat-box"><strong id="stat-matches">0</strong><span>Matches</span></div>
         <div class="stat-box"><strong id="stat-wins">0</strong><span>Wins</span></div>
-        <div class="stat-box"><strong id="stat-gems">50</strong><span>Diamonds</span></div>
+        <div class="stat-box"><strong id="stat-gems">50</strong><span>Gems</span></div>
         <div class="stat-box"><strong id="stat-coins">10,050</strong><span>Coins</span></div>
+      </div>
+
+      <div class="setup-section">
+        <div class="xp-header">
+          <span id="profile-title-badge" class="title-badge">Novice</span>
+          <span id="profile-xp-text" class="xp-text">0 / 200 XP</span>
+        </div>
+        <div class="progress-track"><div id="profile-xp-fill" class="progress-fill xp-fill" style="width:0%"></div></div>
+      </div>
+
+      <div class="setup-section">
+        <label class="field-label">Achievements</label>
+        <div id="profile-achievements" class="achievements-list"></div>
+      </div>
+
+      <div class="setup-section">
+        <label class="field-label">Recent Matches (Last 10)</label>
+        <ul id="profile-match-history" class="history-list"></ul>
       </div>
 
       <div class="modal-footer">
@@ -476,6 +546,22 @@
           <button type="button" id="btn-settings-snow" class="lk-btn-outline-sm">On</button>
         </div>
         <div class="setting-row">
+          <span>⚡ Auto-Move (1 legal)</span>
+          <button type="button" id="btn-settings-automove" class="lk-btn-outline-sm">Off</button>
+        </div>
+        <div class="setting-row">
+          <span>🎞 Reduced Motion</span>
+          <button type="button" id="btn-settings-motion" class="lk-btn-outline-sm">Off</button>
+        </div>
+        <div class="setting-row">
+          <span>📳 Haptics</span>
+          <button type="button" id="btn-settings-haptics" class="lk-btn-outline-sm">On</button>
+        </div>
+        <div class="setting-row">
+          <span>👁 Colorblind Patterns</span>
+          <button type="button" id="btn-settings-colorblind" class="lk-btn-outline-sm">Off</button>
+        </div>
+        <div class="setting-row">
           <span>Game Rules</span>
           <button type="button" id="btn-settings-rules" class="lk-btn-outline-sm">View Rules</button>
         </div>
@@ -499,7 +585,7 @@
       </div>
       <div class="mail-item">
         <strong>Welcome to Ashta Chamma!</strong>
-        <p>You received <b>50 💎 Diamonds</b> and <b>10,050 🪙 Coins</b> as your starter bonus. Enjoy Parent &amp; Child rules with Team Up 2v2!</p>
+        <p>You received <b>50 💎 Gems</b> and <b>10,050 🪙 Coins</b> as your starter bonus. Enjoy Parent &amp; Child rules with Team Up 2v2!</p>
       </div>
     </div>
   </div>
@@ -609,15 +695,81 @@
     </div>
   </div>
 
+  <!-- Daily Missions Modal -->
+  <div id="missions-modal" class="modal-backdrop" hidden>
+    <div class="modal-card lk-dialog-card">
+      <div class="modal-header rules-header">
+        <div>
+          <h2>🎯 Daily Missions</h2>
+          <p>Resets automatically each day</p>
+        </div>
+        <button id="btn-close-missions" class="btn-close" aria-label="Close missions">&times;</button>
+      </div>
+      <div id="missions-list" class="missions-list"></div>
+    </div>
+  </div>
+
+  <!-- Interactive Tutorial Modal -->
+  <div id="tutorial-modal" class="modal-backdrop" hidden>
+    <div class="modal-card lk-dialog-card">
+      <div class="modal-header rules-header">
+        <div>
+          <h2>📘 How to Play</h2>
+          <p id="tutorial-step-counter">Step 1 of 6</p>
+        </div>
+        <button id="btn-close-tutorial" class="btn-close" aria-label="Close tutorial">&times;</button>
+      </div>
+      <div id="tutorial-body" class="tutorial-body"></div>
+      <div class="modal-footer win-actions">
+        <button type="button" id="btn-tut-prev" class="lk-dialog-btn-blue">← Back</button>
+        <button type="button" id="btn-tut-next" class="lk-dialog-btn-gold">Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Emotes Modal -->
+  <div id="emotes-modal" class="modal-backdrop" hidden>
+    <div class="modal-card lk-dialog-card">
+      <div class="modal-header rules-header">
+        <div>
+          <h2>💬 Quick Emotes</h2>
+          <p>Send a preset reaction to the board</p>
+        </div>
+        <button id="btn-close-emotes" class="btn-close" aria-label="Close emotes">&times;</button>
+      </div>
+      <div id="emotes-grid" class="emotes-grid"></div>
+    </div>
+  </div>
+
+  <!-- Store Mini-Board Cosmetic Preview Modal -->
+  <div id="preview-modal" class="modal-backdrop" hidden>
+    <div class="modal-card lk-dialog-card">
+      <div class="modal-header rules-header">
+        <div>
+          <h2 id="preview-title">Cosmetic Preview</h2>
+          <p id="preview-subtitle">Preview without spending coins</p>
+        </div>
+        <button id="btn-close-preview" class="btn-close" aria-label="Close preview">&times;</button>
+      </div>
+      <div id="preview-mini-board" class="preview-mini-board"></div>
+      <div class="modal-footer win-actions">
+        <button type="button" id="btn-preview-cancel" class="lk-dialog-btn-blue">Close</button>
+        <button type="button" id="btn-preview-action" class="lk-dialog-btn-gold">Equip</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Winner Modal -->
   <div id="win-modal" class="modal-backdrop" hidden>
     <div class="modal-card win-card">
       <div class="trophy">🏆</div>
       <h2 id="win-title">Victory!</h2>
       <p id="win-subtitle">All pieces reached the center box.</p>
-      <div class="modal-footer win-actions">
-        <button id="btn-win-lobby" class="lk-btn-outline">Home Lobby</button>
-        <button id="btn-play-again" class="btn-primary-lg">Play Again</button>
+      <div id="win-summary-grid" class="profile-stats-grid win-summary-grid"></div>
+      <div class="modal-footer win-actions-3">
+        <button id="btn-win-lobby" class="lk-btn-outline">Lobby</button>
+        <button id="btn-rematch" class="lk-dialog-btn-blue">↻ Rematch</button>
+        <button id="btn-play-again" class="btn-primary-lg">New Match</button>
       </div>
     </div>
   </div>
