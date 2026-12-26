@@ -51,7 +51,14 @@
     return SAFE_COORDS.has(coordKey(coord));
   }
 
+  function isPieceCaptured(piece) {
+    return piece && piece.capturedBy !== null && piece.capturedBy !== undefined;
+  }
+
   function getPieceCoord(piece) {
+    if (isPieceCaptured(piece) && PLAYER_PATHS[piece.capturedBy]) {
+      return PLAYER_PATHS[piece.capturedBy][0];
+    }
     return PLAYER_PATHS[piece.owner][piece.step];
   }
 
@@ -510,7 +517,7 @@
     if (isSafeCoord(targetCoord)) return [];
     const targetKey = coordKey(targetCoord);
     return getAllPieces().filter(other => {
-      if (other.finished) return false;
+      if (other.finished || isPieceCaptured(other)) return false;
       if (areAllies(piece.owner, other.owner)) return false;
       if (other.type !== piece.type) return false; // Parent kills Parent, Child kills Child only!
       return coordKey(getPieceCoord(other)) === targetKey;
@@ -519,7 +526,7 @@
 
   function getOccupants(coord) {
     const key = coordKey(coord);
-    return getAllPieces().filter(other => !other.finished && coordKey(getPieceCoord(other)) === key);
+    return getAllPieces().filter(other => !other.finished && !isPieceCaptured(other) && coordKey(getPieceCoord(other)) === key);
   }
 
   function isBlockedNonSafeSquare(piece, targetCoord) {
@@ -531,11 +538,55 @@
     return occupants.some(other => areAllies(piece.owner, other.owner) || other.type !== piece.type);
   }
 
-  function computeValidMoves(controlledPlayer, diceValue) {
+  function findEvenComboPartner(rollQueue, excludeRollId) {
+    if (!Array.isArray(rollQueue)) return null;
+    const candidates = rollQueue.filter(r => r.id !== excludeRollId && r.value % 2 === 0);
+    if (candidates.length === 0) return null;
+    candidates.sort((a, b) => a.value - b.value);
+    return candidates[0];
+  }
+
+  function computeValidMoves(controlledPlayer, diceValue, rollQueue = state.rollQueue, currentRollId = state.selectedRollId) {
     if (!controlledPlayer || !controlledPlayer.hasOpened) return [];
     const moves = [];
     for (const piece of controlledPlayer.pieces) {
       if (piece.finished) continue;
+
+      // Captured piece held at killer's start box:
+      // - Child can be drawn back ONLY with Chamma (4).
+      // - Parent can be claimed back ONLY with Ashta (8) + an even roll combo.
+      if (isPieceCaptured(piece)) {
+        if (piece.type === 'child' && diceValue === 4) {
+          moves.push({
+            piece,
+            isRescue: true,
+            requiresEvenCombo: false,
+            steps: 0,
+            targetStep: 0,
+            targetCoord: PLAYER_PATHS[piece.owner][0],
+            captures: [],
+            reachesGoal: false
+          });
+        } else if (piece.type === 'parent' && diceValue === 8) {
+          const evenPartner = findEvenComboPartner(rollQueue, currentRollId);
+          if (evenPartner) {
+            moves.push({
+              piece,
+              isRescue: true,
+              requiresEvenCombo: true,
+              comboRollId: evenPartner.id,
+              comboRollValue: evenPartner.value,
+              steps: 0,
+              targetStep: 0,
+              targetCoord: PLAYER_PATHS[piece.owner][0],
+              captures: [],
+              reachesGoal: false
+            });
+          }
+        }
+        continue;
+      }
+
       const steps = getMoveSteps(piece, diceValue);
       if (steps <= 0) continue;
       const targetStep = piece.step + steps;
@@ -908,10 +959,10 @@
         pieceType: setupConfig.pieceTypes[idx] || 'classic',
         hasOpened: false,
         pieces: [
-          { id: `p${idx}-parent`, owner: idx, type: 'parent', label: '★', step: 0, finished: false },
-          { id: `p${idx}-c1`,     owner: idx, type: 'child',  label: '1', step: 0, finished: false },
-          { id: `p${idx}-c2`,     owner: idx, type: 'child',  label: '2', step: 0, finished: false },
-          { id: `p${idx}-c3`,     owner: idx, type: 'child',  label: '3', step: 0, finished: false }
+          { id: `p${idx}-parent`, owner: idx, type: 'parent', label: '★', step: 0, finished: false, capturedBy: null },
+          { id: `p${idx}-c1`,     owner: idx, type: 'child',  label: '1', step: 0, finished: false, capturedBy: null },
+          { id: `p${idx}-c2`,     owner: idx, type: 'child',  label: '2', step: 0, finished: false, capturedBy: null },
+          { id: `p${idx}-c3`,     owner: idx, type: 'child',  label: '3', step: 0, finished: false, capturedBy: null }
         ],
         finishedCount() {
           return this.pieces.filter(pc => pc.finished).length;
@@ -1268,16 +1319,31 @@
     const controlled = getControlledPlayer(active);
     if (!active || !controlled) return;
 
-    // Check which queued rolls have at least one legal move
-    const usableRolls = state.rollQueue.filter(r => computeValidMoves(controlled, r.value).length > 0);
+    // Check which queued rolls have at least one legal move (including rescue combos & overshoot checks)
+    const usableRolls = state.rollQueue.filter(r => computeValidMoves(controlled, r.value, state.rollQueue, r.id).length > 0);
 
     if (usableRolls.length === 0) {
       const wasted = state.rollQueue.map(r => r.value).join(', ');
+      const activeFree = controlled.pieces.filter(p => !p.finished && !isPieceCaptured(p));
+      const hasOvershoot = activeFree.length > 0 && state.rollQueue.some(r =>
+        activeFree.some(p => {
+          const st = getMoveSteps(p, r.value);
+          return st > 0 && p.step + st > FINAL_STEP;
+        })
+      );
+      const hasHeldParentOnly = activeFree.length === 0 &&
+        controlled.pieces.some(p => isPieceCaptured(p) && p.type === 'parent') &&
+        state.rollQueue.some(r => r.value === 8);
       state.rollQueue = [];
       state.selectedRollId = null;
       state.validMoves = [];
-      showToast(`${active.name}: No legal move for remaining roll(s) [${wasted}].`);
-      addLog(`<strong>${active.name}</strong> could not use roll(s) <strong>${wasted}</strong>.`, active.color);
+      const skipMsg = hasHeldParentOnly
+        ? `${active.name}: Need Ashta (8) + even roll to claim Parent ★ — turn skipped.`
+        : hasOvershoot
+          ? `${active.name}: Roll (${wasted}) goes beyond HOME — turn skipped.`
+          : `${active.name}: No legal move for remaining roll(s) [${wasted}] — turn skipped.`;
+      showToast(skipMsg);
+      addLog(`<strong>${active.name}</strong>: ${escapeHtml(skipMsg.replace(`${active.name}: `, ''))}`, active.color);
       renderAll();
       await sleep(1300);
 
@@ -1301,7 +1367,7 @@
     const existing = usableRolls.find(r => r.id === state.selectedRollId);
     const chosenRoll = existing || usableRolls[0];
     state.selectedRollId = chosenRoll.id;
-    state.validMoves = computeValidMoves(controlled, chosenRoll.value);
+    state.validMoves = computeValidMoves(controlled, chosenRoll.value, state.rollQueue, chosenRoll.id);
     state.phase = 'await_move';
 
     updateMoveHintForRoll(chosenRoll.value);
@@ -1314,7 +1380,7 @@
         const bestChoice = chooseAIBestRollAndMove(controlled, usableRolls);
         if (bestChoice) {
           state.selectedRollId = bestChoice.rollEntry.id;
-          state.validMoves = computeValidMoves(controlled, bestChoice.rollEntry.value);
+          state.validMoves = computeValidMoves(controlled, bestChoice.rollEntry.value, state.rollQueue, bestChoice.rollEntry.id);
           executeMove(bestChoice.move);
         }
       }, 1350);
@@ -1322,7 +1388,7 @@
       // Optional auto-move ONLY when exactly 1 legal choice remains across ALL queued rolls
       const allOptions = [];
       for (const r of usableRolls) {
-        for (const m of computeValidMoves(controlled, r.value)) {
+        for (const m of computeValidMoves(controlled, r.value, state.rollQueue, r.id)) {
           allOptions.push({ r, m });
         }
       }
@@ -1358,7 +1424,7 @@
 
     const entry = state.rollQueue.find(r => r.id === rollId);
     if (!entry) return;
-    const moves = computeValidMoves(controlled, entry.value);
+    const moves = computeValidMoves(controlled, entry.value, state.rollQueue, entry.id);
     if (moves.length === 0) {
       showToast(`No legal piece can move with roll ${entry.value}.`);
       return;
@@ -1376,7 +1442,7 @@
     let best = null;
     let bestScore = -Infinity;
     for (const rollEntry of usableRolls) {
-      const moves = computeValidMoves(controlled, rollEntry.value);
+      const moves = computeValidMoves(controlled, rollEntry.value, state.rollQueue, rollEntry.id);
       for (const move of moves) {
         const s = scoreAIMove(move);
         if (s > bestScore) {
@@ -1407,6 +1473,9 @@
     if (captures.length > 0) {
       score += piece.type === 'parent' ? (isExpert ? 150 : 110) : (isExpert ? 120 : 85);
       score += captures.reduce((sum, c) => sum + c.step * (isExpert ? 3 : 2), 0);
+    }
+    if (move.isRescue) {
+      return (piece.type === 'parent' ? 75 : 55) + Math.random() * 4;
     }
     if (isSafeCoord(targetCoord)) score += isExpert ? 42 : 28;
     if (piece.step === 0) score += isExpert ? 24 : 18;
@@ -1450,6 +1519,50 @@
     const { piece, steps, targetStep, targetCoord, captures, reachesGoal } = move;
     const owner = state.players[piece.owner];
 
+    // Handle rescuing a captured piece back to its owner's starting box
+    if (move.isRescue) {
+      const captor = state.players[piece.capturedBy];
+      piece.capturedBy = null;
+      piece.step = 0;
+
+      const usedIdx = state.rollQueue.findIndex(r => r.id === state.selectedRollId);
+      if (usedIdx !== -1) state.rollQueue.splice(usedIdx, 1);
+
+      if (move.requiresEvenCombo && move.comboRollId) {
+        const comboIdx = state.rollQueue.findIndex(r => r.id === move.comboRollId);
+        if (comboIdx !== -1) state.rollQueue.splice(comboIdx, 1);
+      }
+      state.selectedRollId = null;
+      SoundFX.finishPiece();
+      haptic([20, 15, 25]);
+      const pName = piece.type === 'parent' ? 'Parent ★' : `Child ${piece.label}`;
+      const via = move.requiresEvenCombo ? `Ashta (8) + ${move.comboRollValue}` : 'Chamma (4)';
+      const fromText = captor ? ` from ${captor.name}'s start` : '';
+      showToast(`${owner.name} claimed ${pName}${fromText} using ${via}!`);
+      addLog(`<strong>${owner.name}</strong> claimed <strong>${pName}</strong>${fromText} using <strong>${via}</strong>!`, owner.color);
+      renderAll();
+      await sleep(620);
+
+      if (state.rollQueue.length > 0) {
+        enterMovePhase();
+        return;
+      }
+      if (state.pendingBonusRolls > 0) {
+        state.pendingBonusRolls -= 1;
+        state.phase = 'await_roll';
+        showToast(`${active.name}: Bonus roll earned! Roll tokens again.`);
+        renderAll();
+        if (active.isAI) {
+          state.aiTimer = setTimeout(() => {
+            if (state.phase === 'await_roll') handleRoll();
+          }, 1350);
+        }
+        return;
+      }
+      advanceTurn(false);
+      return;
+    }
+
     // Step-by-step hop along spiral path (slower, clearly readable pace + tactile vibration per block!)
     for (let s = 1; s <= steps; s++) {
       if (state.matchSeq !== mySeq) return;
@@ -1490,11 +1603,12 @@
       const victimNames = [];
       for (const v of captures) {
         v.step = 0;
+        v.capturedBy = owner.id;
         const vOwner = state.players[v.owner];
         victimNames.push(`${vOwner.name}'s ${v.type === 'parent' ? 'Parent ★' : 'Child ' + v.label}`);
       }
-      showToast(`Captured ${victimNames.join(' & ')}! (+1 Bonus roll)`);
-      addLog(`<strong>${owner.name}</strong> captured <strong>${victimNames.join(' & ')}</strong>!`, owner.color);
+      showToast(`Captured ${victimNames.join(' & ')} — held at ${owner.name}'s start! (+1 Bonus roll)`);
+      addLog(`<strong>${owner.name}</strong> captured <strong>${victimNames.join(' & ')}</strong> (held at ${owner.name}'s start)!`, owner.color);
     } else if (isSafeCoord(targetCoord)) {
       const sCell = cellEls[coordKey(targetCoord)];
       if (sCell) { sCell.classList.remove('safe-shimmer'); void sCell.offsetWidth; sCell.classList.add('safe-shimmer'); setTimeout(() => sCell.classList.remove('safe-shimmer'), 700); }
@@ -1572,7 +1686,7 @@
       if (r.id === state.selectedRollId && state.phase === 'await_move') btn.classList.add('selected');
 
       const hasMove = state.phase === 'await_move' && controlled
-        ? computeValidMoves(controlled, r.value).length > 0
+        ? computeValidMoves(controlled, r.value, state.rollQueue, r.id).length > 0
         : true;
       if (state.phase === 'await_move' && !hasMove) {
         btn.classList.add('unusable');
@@ -2090,7 +2204,7 @@
           const chip = document.createElement('button');
           chip.type = 'button';
           chip.className = `pod-chip${r.isSpecial ? ' special' : ''}${r.id === state.selectedRollId ? ' selected' : ''}`;
-          const hasMove = controlled ? computeValidMoves(controlled, r.value).length > 0 : false;
+          const hasMove = controlled ? computeValidMoves(controlled, r.value, state.rollQueue, r.id).length > 0 : false;
           chip.disabled = !isHumanTurn || !hasMove;
           chip.textContent = r.isSpecial ? `${r.value}★` : `${r.value}`;
           chip.title = hasMove ? `Use roll ${r.value}` : `No legal move for ${r.value}`;
@@ -2349,7 +2463,8 @@
         el.style.setProperty('--piece-scale', scale);
 
         const move = movableMap.get(pc.id);
-        el.className = `piece p${pc.owner} ${pc.type} ${shapeClass}${hasEntityClass ? ' ' + hasEntityClass : ''}${move ? ' movable' : ''}${pc.finished ? ' finished' : ''}`;
+        const held = isPieceCaptured(pc);
+        el.className = `piece p${pc.owner} ${pc.type} ${shapeClass}${hasEntityClass ? ' ' + hasEntityClass : ''}${held ? ' captured-held' : ''}${move ? ' movable' : ''}${pc.finished ? ' finished' : ''}`;
         if (entity.icon) {
           el.setAttribute('data-entity', entity.icon);
         } else {
@@ -2357,9 +2472,14 @@
         }
 
         const roleText = pc.type === 'parent' ? 'Parent (moves val÷2, kills Parent)' : `Child ${pc.label} (kills Child)`;
+        const heldText = held
+          ? ` — HELD by ${SEAT_META[pc.capturedBy].name} (${pc.type === 'parent' ? 'needs 8 + even combo' : 'needs Chamma 4'})`
+          : '';
         el.title = move
-          ? `${SEAT_META[pc.owner].name} ${roleText} → move ${move.steps} step(s)${move.captures.length ? ' & CAPTURE!' : ''}`
-          : `${SEAT_META[pc.owner].name} ${roleText}`;
+          ? (move.isRescue
+            ? `${SEAT_META[pc.owner].name} ${roleText} → CLAIM back to start!`
+            : `${SEAT_META[pc.owner].name} ${roleText} → move ${move.steps} step(s)${move.captures.length ? ' & CAPTURE!' : ''}`)
+          : `${SEAT_META[pc.owner].name} ${roleText}${heldText}`;
       });
     }
 
