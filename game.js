@@ -228,10 +228,47 @@
 
   const CHRISTMAS_BUNDLE = {
     id: 'bundle-xmas',
+    event: 'xmas',
+    icon: '🎅',
     name: 'Christmas Bundle',
     itemIds: ['board-xmas', 'coins-xmas', 'tokens-xmas', 'drop-santa'],
     bundlePrice: 2000
   };
+  const EVENT_BUNDLES = [
+    CHRISTMAS_BUNDLE,
+    {
+      id: 'bundle-diwali',
+      event: 'diwali',
+      icon: '🪔',
+      name: 'Diwali Bundle',
+      itemIds: ['board-diwali', 'coins-diwali', 'tokens-diwali'],
+      bundlePrice: 1500
+    },
+    {
+      id: 'bundle-halloween',
+      event: 'halloween',
+      icon: '🎃',
+      name: 'Halloween Bundle',
+      itemIds: ['board-halloween', 'coins-halloween', 'tokens-halloween'],
+      bundlePrice: 1500
+    },
+    {
+      id: 'bundle-galaxy',
+      event: 'galaxy',
+      icon: '🌌',
+      name: 'Galaxy Neon Bundle',
+      itemIds: ['board-galaxy', 'coins-galaxy', 'tokens-galaxy'],
+      bundlePrice: 1850
+    },
+    {
+      id: 'bundle-royal',
+      event: 'royal',
+      icon: '👑',
+      name: 'Royal Palace Bundle',
+      itemIds: ['board-royal', 'coins-royal'],
+      bundlePrice: 1200
+    }
+  ];
   let storeEventFilter = 'all';
   let storeOwnedFilter = 'all';
   let storeSortMode = 'default';
@@ -248,17 +285,33 @@
     storeToastTimer = setTimeout(() => { el.hidden = true; }, 3200);
   }
 
-  function getChristmasBundlePricing(user) {
-    const items = CHRISTMAS_BUNDLE.itemIds.map(id => SKIN_CATALOG.find(s => s.id === id)).filter(Boolean);
+  function getBundlePricing(bundle, user) {
+    const items = bundle.itemIds.map(id => SKIN_CATALOG.find(s => s.id === id)).filter(Boolean);
     const fullRetailTotal = items.reduce((sum, s) => sum + s.cost, 0);
     const ownedItems = items.filter(s => user && user.ownedSkins.includes(s.id));
     const missingItems = items.filter(s => !user || !user.ownedSkins.includes(s.id));
     const missingRetailTotal = missingItems.reduce((sum, s) => sum + s.cost, 0);
-    const finalPrice = missingItems.length === 0
+    const finalPrice = missingItems.length === 0 || fullRetailTotal === 0
       ? 0
-      : Math.round((CHRISTMAS_BUNDLE.bundlePrice * missingRetailTotal) / fullRetailTotal);
+      : Math.round((bundle.bundlePrice * missingRetailTotal) / fullRetailTotal);
     const savings = Math.max(0, missingRetailTotal - finalPrice);
-    return { items, ownedItems, missingItems, fullRetailTotal, missingRetailTotal, finalPrice, savings };
+    const allEquipped = items.length > 0 && items.every(s => user && user.equipped && user.equipped[s.category] === s.id);
+    return { items, ownedItems, missingItems, fullRetailTotal, missingRetailTotal, finalPrice, savings, allEquipped };
+  }
+
+  function getChristmasBundlePricing(user) {
+    return getBundlePricing(CHRISTMAS_BUNDLE, user);
+  }
+
+  function equipBundleItems(bundle) {
+    if (!currentUser || !bundle) return;
+    ensureUserDefaults(currentUser);
+    bundle.itemIds.forEach(id => {
+      const skin = SKIN_CATALOG.find(s => s.id === id);
+      if (skin && currentUser.ownedSkins.includes(skin.id)) {
+        currentUser.equipped[skin.category] = skin.id;
+      }
+    });
   }
 
   function getSkinEventKey(skinId) {
@@ -2469,13 +2522,13 @@
   const EVENT_DECOR_ART = {
     xmas: {
       glyphs: ['❄', '❅', '•', '✻'],
-      left: `<svg viewBox="0 0 120 155" xmlns="http://www.w3.org/2000/svg"><ellipse cx="60" cy="144" rx="48" ry="9" fill="#e0f2fe" opacity="0.92"/><rect x="51" y="122" width="18" height="22" rx="3" fill="#6b3e1f"/><polygon points="60,58 14,126 106,126" fill="#14532d" stroke="#0d3b1f" stroke-width="2" stroke-linejoin="round"/><polygon points="60,36 22,94 98,94" fill="#166534" stroke="#0d3b1f" stroke-width="2" stroke-linejoin="round"/><polygon points="60,16 32,64 88,64" fill="#15803d" stroke="#0d3b1f" stroke-width="2" stroke-linejoin="round"/><path d="M44 46 Q60 54 76 46" fill="none" stroke="#f0f9ff" stroke-width="4" stroke-linecap="round"/><path d="M32 78 Q60 88 88 78" fill="none" stroke="#f0f9ff" stroke-width="4.5" stroke-linecap="round"/><path d="M22 110 Q60 122 98 110" fill="none" stroke="#f0f9ff" stroke-width="5" stroke-linecap="round"/><circle cx="48" cy="54" r="4" fill="#ef4444"/><circle cx="70" cy="52" r="4" fill="#fde047"/><circle cx="38" cy="84" r="4.5" fill="#38bdf8"/><circle cx="60" cy="78" r="4.5" fill="#ef4444"/><circle cx="80" cy="84" r="4.5" fill="#fde047"/><circle cx="30" cy="116" r="5" fill="#fde047"/><circle cx="52" cy="108" r="5" fill="#f472b6"/><circle cx="72" cy="114" r="5" fill="#38bdf8"/><circle cx="90" cy="116" r="5" fill="#ef4444"/><text x="60" y="23" text-anchor="middle" font-size="24" fill="#fde047">★</text></svg>`,
-      right: `<svg viewBox="0 0 120 155" xmlns="http://www.w3.org/2000/svg"><ellipse cx="60" cy="144" rx="46" ry="9" fill="#e0f2fe" opacity="0.92"/><circle cx="60" cy="114" r="28" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><circle cx="60" cy="78" r="21" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><circle cx="60" cy="48" r="16" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/><path d="M40 76 L16 62 M24 67 L19 56" stroke="#6b3e1f" stroke-width="3.5" stroke-linecap="round"/><path d="M80 76 L104 62 M96 67 L101 56" stroke="#6b3e1f" stroke-width="3.5" stroke-linecap="round"/><circle cx="60" cy="72" r="3" fill="#1e293b"/><circle cx="60" cy="84" r="3" fill="#1e293b"/><circle cx="60" cy="108" r="3.2" fill="#1e293b"/><circle cx="60" cy="120" r="3.2" fill="#1e293b"/><path d="M44 61 Q60 68 76 61" fill="none" stroke="#dc2626" stroke-width="7" stroke-linecap="round"/><rect x="64" y="61" width="9" height="22" rx="4" fill="#dc2626" transform="rotate(10 68 61)"/><circle cx="54" cy="44" r="2.2" fill="#0f172a"/><circle cx="66" cy="44" r="2.2" fill="#0f172a"/><polygon points="60,48 76,51 60,54" fill="#f97316"/><path d="M53 56 Q60 61 67 56" fill="none" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/><rect x="42" y="31" width="36" height="5" rx="2.5" fill="#1e293b"/><rect x="48" y="13" width="24" height="20" rx="3" fill="#1e293b"/><rect x="48" y="27" width="24" height="4.5" fill="#dc2626"/></svg>`
+      left: `<svg viewBox="0 0 156 165" xmlns="http://www.w3.org/2000/svg"><ellipse cx="78" cy="152" rx="60" ry="7" fill="rgba(15, 42, 74, 0.14)"/><rect x="55" y="128" width="18" height="24" rx="3" fill="#6b3e1f"/><polygon points="64,60 16,132 112,132" fill="#14532d" stroke="#0d3b1f" stroke-width="2" stroke-linejoin="round"/><polygon points="64,36 24,98 104,98" fill="#166534" stroke="#0d3b1f" stroke-width="2" stroke-linejoin="round"/><polygon points="64,14 34,66 94,66" fill="#15803d" stroke="#0d3b1f" stroke-width="2" stroke-linejoin="round"/><path d="M46 46 Q64 55 82 46" fill="none" stroke="#f0f9ff" stroke-width="4" stroke-linecap="round"/><path d="M34 80 Q64 90 94 80" fill="none" stroke="#f0f9ff" stroke-width="4.5" stroke-linecap="round"/><path d="M24 114 Q64 126 104 114" fill="none" stroke="#f0f9ff" stroke-width="5" stroke-linecap="round"/><circle cx="52" cy="54" r="4" fill="#ef4444"/><circle cx="74" cy="52" r="4" fill="#fde047"/><circle cx="40" cy="86" r="4.5" fill="#38bdf8"/><circle cx="64" cy="80" r="4.5" fill="#ef4444"/><circle cx="84" cy="86" r="4.5" fill="#fde047"/><circle cx="32" cy="118" r="5" fill="#fde047"/><circle cx="56" cy="110" r="5" fill="#f472b6"/><circle cx="76" cy="116" r="5" fill="#38bdf8"/><circle cx="94" cy="118" r="5" fill="#ef4444"/><text x="64" y="22" text-anchor="middle" font-size="24" fill="#fde047">★</text><g transform="translate(86, 122)"><rect x="0" y="6" width="28" height="24" rx="3" fill="#dc2626" stroke="rgba(127,29,29,0.45)" stroke-width="1"/><rect x="11.5" y="6" width="5" height="24" fill="#fde047"/><rect x="0" y="15.5" width="28" height="5" fill="#fde047"/><rect x="30" y="1" width="22" height="29" rx="3" fill="#f59e0b" stroke="rgba(120,53,15,0.4)" stroke-width="1"/><rect x="38.5" y="1" width="5" height="29" fill="#dc2626"/><rect x="30" y="13" width="22" height="4.5" fill="#dc2626"/></g><g transform="translate(14, 130)"><rect x="0" y="2" width="24" height="20" rx="3" fill="#16a34a" stroke="rgba(20,83,45,0.45)" stroke-width="1"/><rect x="9.5" y="2" width="5" height="20" fill="#fde047"/></g></svg>`,
+      right: `<svg viewBox="0 0 132 165" xmlns="http://www.w3.org/2000/svg"><ellipse cx="66" cy="152" rx="40" ry="6.5" fill="rgba(15, 42, 74, 0.14)"/><circle cx="66" cy="122" r="30" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><circle cx="66" cy="84" r="22" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/><circle cx="66" cy="52" r="17" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/><path d="M44 82 L18 66 M26 71 L21 59" stroke="#6b3e1f" stroke-width="3.5" stroke-linecap="round"/><path d="M88 82 L114 66 M106 71 L111 59" stroke="#6b3e1f" stroke-width="3.5" stroke-linecap="round"/><circle cx="66" cy="78" r="3" fill="#1e293b"/><circle cx="66" cy="90" r="3" fill="#1e293b"/><circle cx="66" cy="116" r="3.2" fill="#1e293b"/><circle cx="66" cy="128" r="3.2" fill="#1e293b"/><path d="M49 66 Q66 74 83 66" fill="none" stroke="#dc2626" stroke-width="7" stroke-linecap="round"/><rect x="70" y="66" width="9" height="23" rx="4" fill="#dc2626" transform="rotate(10 74 66)"/><circle cx="60" cy="48" r="2.2" fill="#0f172a"/><circle cx="72" cy="48" r="2.2" fill="#0f172a"/><polygon points="66,52 83,55 66,58" fill="#f97316"/><path d="M59 60 Q66 65 73 60" fill="none" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round"/><rect x="48" y="34" width="36" height="5" rx="2.5" fill="#1e293b"/><rect x="54" y="15" width="24" height="21" rx="3" fill="#1e293b"/><rect x="54" y="30" width="24" height="4.5" fill="#dc2626"/></svg>`
     },
     diwali: {
       glyphs: ['✨', '✦', '✺', '•'],
       left: `<span class="event-decor-emoji">🪔</span>`,
-      right: `<span class="event-decor-emoji">🎆</span>`
+      right: `<svg viewBox="0 0 140 160" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="dwBurstGlow" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fde047" stop-opacity="0.65"/><stop offset="55%" stop-color="#f97316" stop-opacity="0.22"/><stop offset="100%" stop-color="#f97316" stop-opacity="0"/></radialGradient></defs><circle cx="70" cy="80" r="64" fill="url(#dwBurstGlow)"/><g stroke-linecap="round" fill="none"><line x1="70" y1="80" x2="70" y2="20" stroke="#fde047" stroke-width="3.5" stroke-dasharray="10 7"/><line x1="70" y1="80" x2="108" y2="34" stroke="#f97316" stroke-width="3" stroke-dasharray="9 6"/><line x1="70" y1="80" x2="128" y2="74" stroke="#f472b6" stroke-width="3.5" stroke-dasharray="10 7"/><line x1="70" y1="80" x2="112" y2="120" stroke="#fde047" stroke-width="3" stroke-dasharray="9 6"/><line x1="70" y1="80" x2="70" y2="138" stroke="#38bdf8" stroke-width="3" stroke-dasharray="10 7"/><line x1="70" y1="80" x2="30" y2="122" stroke="#f97316" stroke-width="3" stroke-dasharray="9 6"/><line x1="70" y1="80" x2="12" y2="74" stroke="#fde047" stroke-width="3.5" stroke-dasharray="10 7"/><line x1="70" y1="80" x2="32" y2="34" stroke="#f472b6" stroke-width="3" stroke-dasharray="9 6"/></g><g fill="#fef08a"><circle cx="70" cy="80" r="6"/><circle cx="70" cy="14" r="3.5"/><circle cx="113" cy="28" r="3"/><circle cx="133" cy="74" r="3.5"/><circle cx="116" cy="126" r="3"/><circle cx="70" cy="144" r="3.2"/><circle cx="25" cy="128" r="3"/><circle cx="7" cy="74" r="3.5"/><circle cx="27" cy="28" r="3"/><circle cx="94" cy="52" r="2.2" fill="#f472b6"/><circle cx="46" cy="52" r="2.2" fill="#38bdf8"/><circle cx="96" cy="106" r="2.2" fill="#fde047"/><circle cx="44" cy="106" r="2.2" fill="#f97316"/></g></svg>`
     },
     halloween: {
       glyphs: ['🍂', '✦', '🦇', '•'],
@@ -2573,18 +2626,8 @@
         <rect x="1161" y="618" width="8" height="106" fill="#1e293b"/>
         <path d="M1152,618 L1178,618 L1174,598 L1156,598 Z" fill="#fef08a" stroke="#1e293b" stroke-width="2.5"/>
         <polygon points="1149,598 1181,598 1165,586" fill="#1e293b"/>
-        <!-- Foreground Soft Snowy Ground -->
-        <path d="M0,722 Q420,680 760,725 T1440,702 L1440,800 L0,800 Z" fill="url(#snowHillNear)"/>
-        <!-- Gift Boxes under Left Tree -->
-        <g transform="translate(86, 704)">
-          <rect x="0" y="14" width="38" height="32" rx="4" fill="#dc2626" stroke="#fff" stroke-width="1.5"/>
-          <rect x="16" y="14" width="6" height="32" fill="#fde047"/>
-          <rect x="0" y="27" width="38" height="6" fill="#fde047"/>
-          <rect x="44" y="6" width="32" height="40" rx="4" fill="#f59e0b" stroke="#fff" stroke-width="1.5"/>
-          <rect x="57" y="6" width="6" height="40" fill="#dc2626"/>
-          <rect x="82" y="20" width="28" height="26" rx="4" fill="#16a34a" stroke="#fff" stroke-width="1.5"/>
-          <rect x="93" y="20" width="6" height="26" fill="#fde047"/>
-        </g>
+        <!-- Foreground Even Snowy Ground Baseline (aligned with tree & snowman bases) -->
+        <path d="M0,712 Q360,704 720,714 T1440,708 L1440,800 L0,800 Z" fill="url(#snowHillNear)"/>
       </svg>
     `,
     diwali: `
@@ -2618,10 +2661,19 @@
             <stop offset="55%" stop-color="#271535"/>
             <stop offset="100%" stop-color="#09090b"/>
           </radialGradient>
+          <radialGradient id="hwMoonGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fef08a" stop-opacity="0.35"/>
+            <stop offset="100%" stop-color="#fef08a" stop-opacity="0"/>
+          </radialGradient>
+          <mask id="hwMoonMask">
+            <rect width="1440" height="800" fill="black"/>
+            <circle cx="1160" cy="165" r="72" fill="white"/>
+            <circle cx="1192" cy="146" r="62" fill="black"/>
+          </mask>
         </defs>
         <rect width="1440" height="800" fill="url(#hwSky)"/>
-        <circle cx="1160" cy="165" r="76" fill="#fef08a" opacity="0.88"/>
-        <circle cx="1185" cy="150" r="68" fill="#4c1d95" opacity="0.22"/>
+        <circle cx="1160" cy="165" r="130" fill="url(#hwMoonGlow)"/>
+        <circle cx="1160" cy="165" r="72" fill="#fef08a" opacity="0.92" mask="url(#hwMoonMask)"/>
         <path d="M0,700 Q340,640 720,695 T1440,670 L1440,800 L0,800 Z" fill="#18181b"/>
       </svg>
     `,
@@ -2692,12 +2744,19 @@
       }
     }
 
-    // Update lobby side decorations to match active event theme!
-    const decorEl = document.getElementById('lobby-event-decor');
-    if (decorEl) {
-      decorEl.innerHTML = art.left || art.right
-        ? `<div class="xmas-tree-wrap">${art.left}</div><div class="xmas-snowman-wrap">${art.right}</div>`
-        : '';
+    // Update lobby side/mobile decorations to match active event theme!
+    const decorMarkup = art.left || art.right
+      ? `<div class="decor-slot decor-left">${art.left}</div><div class="decor-slot decor-right">${art.right}</div>`
+      : '';
+    const desktopDecorEl = document.getElementById('lobby-event-decor-desktop');
+    const mobileDecorEl = document.getElementById('lobby-event-decor-mobile');
+    if (desktopDecorEl) {
+      desktopDecorEl.dataset.event = theme;
+      desktopDecorEl.innerHTML = decorMarkup;
+    }
+    if (mobileDecorEl) {
+      mobileDecorEl.dataset.event = theme;
+      mobileDecorEl.innerHTML = decorMarkup;
     }
 
     applySnowSetting();
@@ -2806,6 +2865,102 @@
       }
     }
 
+    // Dedicated Bundles Tab: show ALL event packs with auto-equip on purchase
+    if (activeSkinFilter === 'bundles') {
+      const q = storeSearchQuery.trim().toLowerCase();
+      let filteredBundles = EVENT_BUNDLES.filter(b => {
+        if (storeEventFilter !== 'all' && b.event !== storeEventFilter) return false;
+        const p = getBundlePricing(b, currentUser);
+        const allOwned = p.missingItems.length === 0;
+        if (storeOwnedFilter === 'owned' && !allOwned) return false;
+        if (storeOwnedFilter === 'unowned' && allOwned) return false;
+        if (q) {
+          const hay = `${b.name} ${b.event} ${p.items.map(i => i.name).join(' ')}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      if (storeSortMode === 'price-asc') {
+        filteredBundles = [...filteredBundles].sort((a, b) => getBundlePricing(a, currentUser).finalPrice - getBundlePricing(b, currentUser).finalPrice);
+      } else if (storeSortMode === 'price-desc') {
+        filteredBundles = [...filteredBundles].sort((a, b) => getBundlePricing(b, currentUser).finalPrice - getBundlePricing(a, currentUser).finalPrice);
+      }
+      if (countEl) countEl.textContent = `(${filteredBundles.length} ${filteredBundles.length === 1 ? 'bundle' : 'bundles'})`;
+      if (emptyEl) emptyEl.hidden = filteredBundles.length > 0;
+      gridEl.classList.add('bundles-view');
+      gridEl.innerHTML = filteredBundles.map(b => {
+        const p = getBundlePricing(b, currentUser);
+        const canAfford = currentUser.coins >= p.finalPrice;
+        const itemsListHtml = p.items.map(it => {
+          const own = currentUser.ownedSkins.includes(it.id);
+          return `<span class="bundle-chip${own ? ' owned' : ''}">${it.icon} ${escapeHtml(it.name.replace(/^(Christmas|Diwali|Halloween|Galaxy|Royal)\s+/i, ''))}${own ? ' ✓' : ''}</span>`;
+        }).join('');
+        let actionHtml;
+        if (p.missingItems.length === 0) {
+          actionHtml = p.allEquipped
+            ? `<button type="button" class="lk-btn-outline-sm" disabled>All Equipped</button>`
+            : `<button type="button" class="lk-btn-gold-sm" data-equip-bundle="${escapeHtml(b.id)}">Equip All</button>`;
+        } else {
+          actionHtml = `<button type="button" class="lk-btn-gold-sm${canAfford ? '' : ' btn-insufficient'}" data-buy-bundle="${escapeHtml(b.id)}">${formatNumber(p.finalPrice)} 🪙</button>`;
+        }
+        return `
+          <div class="store-item event-bundle-card${p.allEquipped ? ' equipped' : ''}">
+            <span class="skin-badge">${escapeHtml(b.event.toUpperCase())}</span>
+            <span class="store-ico">${b.icon}</span>
+            <strong>${escapeHtml(b.name)}</strong>
+            <div class="bundle-chips">${itemsListHtml}</div>
+            <span class="bundle-savings">${p.missingItems.length === 0 ? `${p.ownedItems.length}/${p.items.length} owned` : `Retail ${formatNumber(p.missingRetailTotal)} → Save ${formatNumber(p.savings)} 🪙`}</span>
+            <div class="preview-btn-row">${actionHtml}</div>
+          </div>
+        `;
+      }).join('');
+
+      gridEl.querySelectorAll('[data-buy-bundle]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (btn.disabled) return;
+          const b = EVENT_BUNDLES.find(x => x.id === btn.dataset.buyBundle);
+          if (!b) return;
+          const p = getBundlePricing(b, currentUser);
+          if (p.missingItems.length === 0) {
+            equipBundleItems(b);
+            saveUser();
+            showStoreToast(`Equipped all items from ${b.name}!`);
+            syncLobbyUI();
+            return;
+          }
+          if (currentUser.coins < p.finalPrice) {
+            showStoreToast(`Not enough coins! Need ${formatNumber(p.finalPrice - currentUser.coins)} more coins for ${b.name}.`, true);
+            return;
+          }
+          btn.disabled = true;
+          currentUser.coins -= p.finalPrice;
+          p.missingItems.forEach(item => {
+            if (!currentUser.ownedSkins.includes(item.id)) currentUser.ownedSkins.push(item.id);
+          });
+          // Automatically equip ALL items available in this bundle!
+          equipBundleItems(b);
+          SoundFX.buy();
+          saveUser();
+          showStoreToast(`Purchased & equipped all items in ${b.name}!`);
+          syncLobbyUI();
+        });
+      });
+
+      gridEl.querySelectorAll('[data-equip-bundle]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const b = EVENT_BUNDLES.find(x => x.id === btn.dataset.equipBundle);
+          if (!b) return;
+          equipBundleItems(b);
+          SoundFX.buy();
+          saveUser();
+          showStoreToast(`Equipped all items from ${b.name}!`);
+          syncLobbyUI();
+        });
+      });
+      return;
+    }
+
+    gridEl.classList.remove('bundles-view');
     // Apply combined filters: Category + Event + Ownership + Search + Sort
     const q = storeSearchQuery.trim().toLowerCase();
     let filtered = SKIN_CATALOG.filter(skin => {
@@ -3298,6 +3453,7 @@
     document.getElementById('tab-home').hidden = tabName !== 'home';
     document.getElementById('tab-friends').hidden = tabName !== 'friends';
     document.getElementById('tab-store').hidden = tabName !== 'store';
+    if (lobbyScreen) lobbyScreen.classList.toggle('tab-is-home', tabName === 'home');
   }
 
   document.querySelectorAll('.lk-nav-btn').forEach(btn => {
@@ -3393,9 +3549,10 @@
     bp.missingItems.forEach(item => {
       if (!currentUser.ownedSkins.includes(item.id)) currentUser.ownedSkins.push(item.id);
     });
+    equipBundleItems(CHRISTMAS_BUNDLE);
     SoundFX.buy();
     saveUser();
-    showStoreToast(`Unlocked ${bp.missingItems.length} item(s) for ${formatNumber(bp.finalPrice)} 🪙 (saved ${formatNumber(bp.savings)} 🪙)!`);
+    showStoreToast(`Unlocked & equipped ${CHRISTMAS_BUNDLE.name} (saved ${formatNumber(bp.savings)} 🪙)!`);
     syncLobbyUI();
   });
 

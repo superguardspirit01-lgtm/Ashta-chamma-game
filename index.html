@@ -66,8 +66,9 @@
   </section>
 
   <!-- ================= SCREEN 2: LUDO KING STYLE LOBBY ================= -->
-  <section id="lobby-screen" class="lobby-screen" hidden>
+  <section id="lobby-screen" class="lobby-screen tab-is-home" hidden>
     <div id="lobby-event-scene" class="event-scene" aria-hidden="true"></div>
+    <div id="lobby-event-decor-desktop" class="lobby-event-decor desktop-only" aria-hidden="true"></div>
     <div class="lobby-bg-pattern" aria-hidden="true"></div>
 
     <!-- Top Navigation Bar (All Ludo King features) -->
@@ -114,9 +115,7 @@
           </button>
         </div>
 
-        <!-- Dynamic Event Pack Lobby Decorations (swapped per equipped event theme!) -->
-        <div id="lobby-event-decor" class="lobby-xmas-decor" aria-hidden="true"></div>
-
+        <!-- Dynamic Event Pack Scenery (mobile dedicated zone below actions & above bottom nav) -->
         <div class="lobby-logo-area">
           <img src="icon.svg" alt="Ashta Chamma" class="lobby-board-logo" />
           <div class="lobby-title-stack">
@@ -156,6 +155,8 @@
           <button type="button" id="btn-open-missions" class="lk-pill-action">🎯 Missions</button>
           <button type="button" id="btn-open-tutorial" class="lk-pill-action">📘 Tutorial</button>
         </div>
+
+        <div id="lobby-event-decor-mobile" class="lobby-event-decor mobile-only" aria-hidden="true"></div>
       </div>
 
       <!-- FRIENDS TAB -->
@@ -248,6 +249,7 @@
 
           <div class="store-section-label">🎉 Event Special Skins <span id="store-match-count" class="store-match-count"></span></div>
           <div id="skin-filter-tabs" class="skin-filter-tabs">
+            <button type="button" class="skin-filter-btn" data-skin-filter="bundles">Bundles</button>
             <button type="button" class="skin-filter-btn active" data-skin-filter="board">Boards</button>
             <button type="button" class="skin-filter-btn" data-skin-filter="coins">Coins</button>
             <button type="button" class="skin-filter-btn" data-skin-filter="tokens">Tokens</button>

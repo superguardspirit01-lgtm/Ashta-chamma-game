@@ -6594,10 +6594,42 @@ body.reduced-motion .tut-fs-piece.tap-target {
 }
 
 /* ================= DESKTOP HOME ALIGNMENT & LAYER SEPARATION ================= */
-/* Keep snow, trees, snowmen & event scenes STRICTLY BEHIND text, cards & buttons */
+/* Keep falling event particles (snow, sparkles, bats, stars, gems) visible ABOVE lobby/game backdrop & scenery, BELOW modals */
 .snow-layer {
-  z-index: 1 !important;
-  opacity: 0.72;
+  z-index: 160 !important;
+  opacity: 0.78;
+  pointer-events: none !important;
+}
+
+/* Bundles Tab Cards */
+.event-bundle-card {
+  position: relative;
+  padding-top: 22px;
+}
+
+.event-bundle-card .bundle-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin: 4px 0;
+}
+
+.bundle-chip {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #e2e8f0;
+  white-space: nowrap;
+}
+
+.bundle-chip.owned {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(110, 231, 183, 0.45);
+  color: #a7f3d0;
 }
 
 .event-scene,
@@ -6616,6 +6648,14 @@ body.reduced-motion .tut-fs-piece.tap-target {
 #game-screen .game-layout {
   position: relative;
   z-index: 4;
+}
+
+/* Classic (default, no event bundle) elegant warm burnished bronze-gold backdrop */
+.lobby-screen,
+.auth-screen {
+  background:
+    radial-gradient(circle at 50% 22%, rgba(245, 190, 65, 0.24) 0%, rgba(168, 108, 22, 0.12) 28%, transparent 56%),
+    radial-gradient(circle at 50% 18%, #5e3d12 0%, #34210b 52%, #170e05 100%);
 }
 
 /* Soften Christmas green backdrop so it feels integrated rather than overwhelming */
@@ -6685,4 +6725,129 @@ body.skin-board-xmas .lobby-screen {
     opacity: 0.78;
     bottom: 4px;
   }
+}
+
+/* ================= CLEAN SCENERY ZONES (DESKTOP OUTSIDE CENTER / MOBILE BELOW ACTIONS) ================= */
+.lobby-event-decor {
+  pointer-events: none;
+}
+
+.lobby-event-decor .decor-slot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  filter: drop-shadow(0 10px 20px rgba(0, 0, 0, 0.45));
+  animation: xmas-sway 4.8s ease-in-out infinite;
+}
+
+.lobby-event-decor .decor-slot.decor-right {
+  animation-delay: -2.4s;
+}
+
+.lobby-event-decor .decor-slot svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Desktop: FULL-WIDTH outer left & right scenery zones strictly outside the central 720px column */
+@media (min-width: 900px) {
+  .lobby-event-decor.mobile-only {
+    display: none !important;
+  }
+
+  .lobby-screen:not(.tab-is-home) .lobby-event-decor.desktop-only {
+    display: none !important;
+  }
+
+  .lobby-event-decor.desktop-only {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 260px;
+    z-index: 2;
+    overflow: hidden;
+  }
+
+  .lobby-event-decor.desktop-only .decor-slot {
+    position: absolute;
+    bottom: 24px;
+    width: clamp(132px, 13vw, 195px);
+  }
+
+  .lobby-event-decor.desktop-only .decor-slot.decor-left {
+    left: clamp(20px, calc((50vw - 380px) * 0.35), 180px);
+  }
+
+  .lobby-event-decor.desktop-only .decor-slot.decor-right {
+    right: clamp(20px, calc((50vw - 380px) * 0.35), 180px);
+  }
+
+  .lobby-event-decor.desktop-only .event-decor-emoji {
+    font-size: clamp(86px, 8vw, 126px);
+    line-height: 1;
+  }
+}
+
+/* Mobile / Tablet Portrait: Dedicated scenery strip BELOW main actions & ABOVE bottom nav */
+@media (max-width: 899px) {
+  .lobby-event-decor.desktop-only {
+    display: none !important;
+  }
+
+  #tab-home.lobby-tab:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    flex: 1 1 auto;
+  }
+
+  .lobby-event-decor.mobile-only {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    margin-top: auto;
+    padding: 18px 12px 10px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 0;
+  }
+
+  .lobby-event-decor.mobile-only[data-event="xmas"] {
+    padding-bottom: 4px;
+  }
+
+  .lobby-event-decor.mobile-only[data-event="halloween"],
+  .lobby-event-decor.mobile-only[data-event="diwali"],
+  .lobby-event-decor.mobile-only[data-event="royal"] {
+    padding-bottom: 12px;
+  }
+
+  .lobby-event-decor.mobile-only:empty {
+    display: none;
+  }
+
+  .lobby-event-decor.mobile-only .decor-slot {
+    width: clamp(86px, 25vw, 118px);
+    flex-shrink: 0;
+  }
+
+  .lobby-event-decor.mobile-only .event-decor-emoji {
+    font-size: clamp(58px, 16vw, 80px);
+    line-height: 1;
+  }
+}
+
+/* Hide mobile scenery on very short screens so controls remain spacious & accessible */
+@media (max-width: 899px) and (max-height: 600px) {
+  .lobby-event-decor.mobile-only {
+    display: none !important;
+  }
+}
+
+body.reduced-motion .lobby-event-decor .decor-slot {
+  animation: none !important;
 }
