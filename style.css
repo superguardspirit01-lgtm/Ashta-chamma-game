@@ -6592,3 +6592,97 @@ body.reduced-motion .tut-fs-piece.tap-target {
   25% { opacity: 1; transform: translate(-50%, -50%) scale(1.3); }
   100% { opacity: 0; transform: translate(calc(-50% + var(--sx, 0px)), calc(-50% + var(--sy, -90px))) scale(0.7); }
 }
+
+/* ================= DESKTOP HOME ALIGNMENT & LAYER SEPARATION ================= */
+/* Keep snow, trees, snowmen & event scenes STRICTLY BEHIND text, cards & buttons */
+.snow-layer {
+  z-index: 1 !important;
+  opacity: 0.72;
+}
+
+.event-scene,
+.lobby-xmas-decor {
+  z-index: 0 !important;
+}
+
+.lobby-content,
+.lobby-logo-area,
+.lobby-mode-cards,
+.lobby-quick-row,
+.home-corner-actions,
+.lk-topbar,
+.lk-bottom-nav,
+#game-screen .top-bar,
+#game-screen .game-layout {
+  position: relative;
+  z-index: 4;
+}
+
+/* Soften Christmas green backdrop so it feels integrated rather than overwhelming */
+body.skin-board-xmas .lobby-screen {
+  background: radial-gradient(circle at 50% 18%, #134a31 0%, #0d3221 55%, #071b12 100%) !important;
+}
+
+/* Desktop centered vertical-axis home layout + comfortable constrained bottom nav */
+@media (min-width: 900px) {
+  #tab-home.lobby-tab {
+    max-width: 720px;
+    width: 100%;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100%;
+    padding: 8px 16px 20px;
+  }
+
+  #tab-home .lobby-logo-area {
+    margin-bottom: 20px;
+  }
+
+  #tab-home .lobby-mode-cards.single-mode {
+    width: 100%;
+    max-width: 310px;
+    margin: 0 auto;
+  }
+
+  #tab-home .lobby-quick-row {
+    margin-top: 22px;
+    gap: 10px;
+    justify-content: center;
+  }
+
+  .lobby-screen .lk-bottom-nav {
+    max-width: 760px;
+    width: calc(100% - 32px);
+    margin: 0 auto;
+    border-radius: 18px 18px 0 0;
+    border-left: 1.5px solid rgba(244, 198, 79, 0.4);
+    border-right: 1.5px solid rgba(244, 198, 79, 0.4);
+  }
+
+  .xmas-tree-wrap {
+    left: clamp(20px, 4vw, 72px);
+    bottom: 18px;
+  }
+
+  .xmas-snowman-wrap {
+    right: clamp(20px, 4vw, 72px);
+    bottom: 18px;
+  }
+}
+
+/* Keep mobile home content compact with no empty gaps */
+@media (max-width: 640px) {
+  .lobby-content {
+    justify-content: flex-start;
+    padding: 12px 12px 18px;
+  }
+
+  .xmas-tree-wrap,
+  .xmas-snowman-wrap {
+    opacity: 0.78;
+    bottom: 4px;
+  }
+}

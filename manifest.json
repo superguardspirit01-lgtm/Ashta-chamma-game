@@ -1,7 +1,7 @@
 {
-  "name": "Ashta Chamma — Parent & Child Edition",
+  "name": "Ashta Chamma",
   "short_name": "Ashta Chamma",
-  "description": "Classic 5x5 Ashta Chamma (Isto King) board game with Parent & Child rules, Team Up 2v2, and 5 black/white token rolling.",
+  "description": "Classic 5x5 Ashta Chamma board game with five black/white token rolling and Team Up 2v2.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0d3a8c",
