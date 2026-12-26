@@ -39,13 +39,19 @@
         </div>
 
         <div class="field-group">
-          <label for="auth-email">Email or Mobile</label>
-          <input id="auth-email" type="text" placeholder="you@example.com or 10-digit number" required autocomplete="username" />
+          <label for="auth-email">Gmail Address</label>
+          <input id="auth-email" type="email" placeholder="you@gmail.com" required autocomplete="username" />
+          <span class="field-hint" id="auth-email-hint">Local preview mode — connect Supabase for verified cloud accounts.</span>
         </div>
 
         <div class="field-group">
-          <label for="auth-password">Password</label>
-          <input id="auth-password" type="password" placeholder="Enter password" required minlength="4" autocomplete="current-password" />
+          <label for="auth-password">Password (12+ chars recommended)</label>
+          <div class="pw-input-wrap">
+            <input id="auth-password" type="password" placeholder="Enter a strong password or passphrase" required minlength="4" autocomplete="current-password" />
+            <button type="button" id="btn-toggle-pw" class="pw-toggle-btn" aria-label="Show password">👁</button>
+          </div>
+          <div class="pw-strength-bar" aria-hidden="true"><div id="pw-strength-fill" class="pw-strength-fill"></div></div>
+          <span id="pw-strength-text" class="field-hint"></span>
         </div>
 
         <p id="auth-error" class="auth-error" role="alert"></p>
@@ -242,8 +248,7 @@
 
           <div class="store-section-label">🎉 Event Special Skins <span id="store-match-count" class="store-match-count"></span></div>
           <div id="skin-filter-tabs" class="skin-filter-tabs">
-            <button type="button" class="skin-filter-btn active" data-skin-filter="all">All</button>
-            <button type="button" class="skin-filter-btn" data-skin-filter="board">Boards</button>
+            <button type="button" class="skin-filter-btn active" data-skin-filter="board">Boards</button>
             <button type="button" class="skin-filter-btn" data-skin-filter="coins">Coins</button>
             <button type="button" class="skin-filter-btn" data-skin-filter="tokens">Tokens</button>
             <button type="button" class="skin-filter-btn" data-skin-filter="drop">Drops</button>
@@ -912,6 +917,32 @@
       </div>
     </div>
   </div>
+
+  <!-- 7-Day Daily Check-In Calendar Modal -->
+  <div id="checkin-modal" class="modal-backdrop" hidden>
+    <div class="modal-card lk-dialog-card checkin-card">
+      <div class="modal-header rules-header">
+        <div>
+          <h2>🎁 Daily Check-In</h2>
+          <p id="checkin-subtitle">Claim rewards every day! Missed days reset streak.</p>
+        </div>
+        <button id="btn-close-checkin" class="btn-close" aria-label="Close daily check-in">&times;</button>
+      </div>
+      <div id="checkin-days-grid" class="checkin-days-grid"></div>
+      <div class="checkin-meta-row">
+        <span id="checkin-streak-badge" class="title-badge">Streak: Day 1</span>
+        <span id="checkin-countdown" class="xp-text">Next reset: --:--:--</span>
+      </div>
+      <div id="checkin-status-msg" class="store-status-msg" role="status" aria-live="polite" hidden></div>
+      <div class="modal-footer win-actions">
+        <button type="button" id="btn-checkin-close-ok" class="lk-dialog-btn-blue">Close</button>
+        <button type="button" id="btn-checkin-claim-now" class="lk-dialog-btn-gold">Claim Today</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory FX Overlay (Christmas Rainbow + Santa / Diwali Fireworks) -->
+  <div id="victory-fx-layer" class="victory-fx-layer" aria-hidden="true" hidden></div>
 
   <!-- Winner Modal -->
   <div id="win-modal" class="modal-backdrop" hidden>

@@ -293,7 +293,7 @@
     { id: 'drop-santa',      category: 'drop',   icon: '🎅', name: 'Santa Sleigh Drop', desc: 'Santa drops your 5 tokens',cost: 1000, currency: 'coins', badge: 'EVENT' },
     { id: 'drop-hand',       category: 'drop',   icon: '✋', name: 'Hand Throw',        desc: 'Realistic hand toss',      cost: 0,    currency: 'coins' }
   ];
-  let activeSkinFilter = 'all';
+  let activeSkinFilter = 'board';
   let selectedProfileAvatar = '👑';
   let pendingProfilePhoto = null;
   let snowEnabled = true;
@@ -990,6 +990,50 @@
     }
   }
 
+
+  let victoryFxTimer = null;
+  function clearVictoryFX() {
+    if (victoryFxTimer) { clearTimeout(victoryFxTimer); victoryFxTimer = null; }
+    const layer = document.getElementById('victory-fx-layer');
+    if (layer) { layer.innerHTML = ''; layer.hidden = true; }
+  }
+
+  function triggerVictoryFX() {
+    const layer = document.getElementById('victory-fx-layer');
+    if (!layer || state.reducedMotion) return;
+    clearVictoryFX();
+    layer.hidden = false;
+    const theme = getActiveEventTheme();
+
+    if (theme === 'xmas') {
+      const arc = document.createElement('div');
+      arc.className = 'xmas-rainbow-arc';
+      layer.appendChild(arc);
+    }
+
+    const glyphMap = {
+      xmas: ['✨', '❄️', '⭐', '🎄'],
+      diwali: ['🎆', '✨', '💥', '🪔'],
+      halloween: ['🎃', '✨', '🦇', '🍂'],
+      galaxy: ['⭐', '✨', '🪐', '✦'],
+      royal: ['👑', '💎', '✨', '⭐'],
+      classic: ['✨', '🎉', '⭐']
+    };
+    const glyphs = glyphMap[theme] || glyphMap.classic;
+    for (let i = 0; i < 24; i++) {
+      const sp = document.createElement('span');
+      sp.className = 'victory-spark';
+      sp.textContent = glyphs[i % glyphs.length];
+      sp.style.left = `${12 + Math.random() * 76}%`;
+      sp.style.top = `${18 + Math.random() * 58}%`;
+      sp.style.setProperty('--sx', `${((Math.random() - 0.5) * 140).toFixed(0)}px`);
+      sp.style.setProperty('--sy', `${(-50 - Math.random() * 110).toFixed(0)}px`);
+      sp.style.animationDelay = `${(i * 0.09).toFixed(2)}s`;
+      layer.appendChild(sp);
+    }
+    victoryFxTimer = setTimeout(clearVictoryFX, 5200);
+  }
+
   function finishMatch(winner) {
     if (state.phase === 'gameover') return; // Prevent duplicate stats/reward grants!
     clearAiTimer();
@@ -1056,6 +1100,7 @@
         <div class="stat-box"><strong>+${xpEarned} XP</strong><span>XP</span></div>
       `;
     }
+    triggerVictoryFX();
     winModal.hidden = false;
     addLog(winner.title, '#e5b34f');
     renderAll();
@@ -1374,6 +1419,8 @@
       piece.finished = true;
       state.pendingBonusRolls += 1;
       SoundFX.finishPiece();
+      const homeCell = cellEls['2,2'];
+      if (homeCell) { homeCell.classList.remove('home-glow'); void homeCell.offsetWidth; homeCell.classList.add('home-glow'); setTimeout(() => homeCell.classList.remove('home-glow'), 900); }
       showToast(`${owner.name}'s ${piece.type === 'parent' ? 'Parent ★' : 'Child ' + piece.label} reached HOME! (+1 Bonus roll)`);
       addLog(`<strong>${owner.name}</strong> brought <strong>${piece.type === 'parent' ? 'Parent ★' : 'Child ' + piece.label}</strong> into the center!`, owner.color);
     } else if (captures.length > 0) {
@@ -1396,6 +1443,8 @@
       showToast(`Captured ${victimNames.join(' & ')}! (+1 Bonus roll)`);
       addLog(`<strong>${owner.name}</strong> captured <strong>${victimNames.join(' & ')}</strong>!`, owner.color);
     } else if (isSafeCoord(targetCoord)) {
+      const sCell = cellEls[coordKey(targetCoord)];
+      if (sCell) { sCell.classList.remove('safe-shimmer'); void sCell.offsetWidth; sCell.classList.add('safe-shimmer'); setTimeout(() => sCell.classList.remove('safe-shimmer'), 700); }
       showToast(`${owner.name} landed on a safe X box.`);
     }
 
@@ -1846,12 +1895,12 @@
 
   async function playSantaDropAnimation(playerId, landingSpots, sides) {
     SoundFX.sleigh();
-    // Sleigh enters from the active player's start point edge and glides smoothly across the board!
+    // Santa enters from the active player's anchor, throws coins, then REVERSES back to the SAME anchor at 2x speed!
     const SANTA_PATHS = [
-      { from: [50, 118], mid: [50, 52], to: [50, -22], flip: false }, // South (Red) -> flies bottom to top
-      { from: [122, 50], mid: [50, 44], to: [-22, 50], flip: true  }, // East (Blue) -> flies right to left
-      { from: [50, -22], mid: [50, 48], to: [50, 118], flip: false }, // North (Green) -> flies top to bottom
-      { from: [-22, 50], mid: [50, 44], to: [122, 50], flip: false }  // West (Yellow) -> flies left to right
+      { from: [50, 118], mid: [50, 80], to: [50, 118], flip: false }, // South (Red)
+      { from: [118, 50], mid: [80, 50], to: [118, 50], flip: true  }, // East (Blue)
+      { from: [50, -18], mid: [50, 20], to: [50, -18], flip: false }, // North (Green)
+      { from: [-18, 50], mid: [20, 50], to: [-18, 50], flip: false }  // West (Yellow)
     ];
     const route = SANTA_PATHS[playerId];
     const scaleX = route.flip ? -1 : 1;
@@ -1875,14 +1924,14 @@
 
     void throwLayerEl.offsetWidth;
 
-    // Slower, majestic sleigh ride (2600ms) so you clearly watch Santa arrive, pause to drop tokens, and depart
+    // Arrive at player's anchor (offset 0 -> 0.56), release coins, then REVERSE to same anchor at 2x speed (0.56 -> 0.84 -> 1)!
     const sleighAnim = sleigh.animate([
-      { left: `${route.from[0]}%`, top: `${route.from[1]}%`, opacity: 0.92, transform: `translate(-50%, -50%) scaleX(${scaleX}) rotate(-4deg) scale(0.95)` },
-      { left: `${route.mid[0]}%`,  top: `${route.mid[1]}%`,  opacity: 1,    transform: `translate(-50%, -50%) scaleX(${scaleX}) rotate(2deg) scale(1.08)`, offset: 0.34 },
-      { left: `${route.mid[0]}%`,  top: `${route.mid[1] - 4}%`, opacity: 1, transform: `translate(-50%, -50%) scaleX(${scaleX}) rotate(-2deg) scale(1.06)`, offset: 0.68 },
-      { left: `${route.to[0]}%`,   top: `${route.to[1]}%`,   opacity: 0.88, transform: `translate(-50%, -50%) scaleX(${scaleX}) rotate(3deg) scale(0.92)` }
+      { left: `${route.from[0]}%`, top: `${route.from[1]}%`, opacity: 0.9,  transform: `translate(-50%, -50%) scaleX(${scaleX}) rotate(-4deg) scale(0.92)` },
+      { left: `${route.mid[0]}%`,  top: `${route.mid[1]}%`,  opacity: 1,    transform: `translate(-50%, -50%) scaleX(${scaleX}) rotate(5deg) scale(1.06)`, offset: 0.56 },
+      { left: `${route.mid[0]}%`,  top: `${route.mid[1]}%`,  opacity: 1,    transform: `translate(-50%, -50%) scaleX(${-scaleX}) rotate(-4deg) scale(1.04)`, offset: 0.66 },
+      { left: `${route.to[0]}%`,   top: `${route.to[1]}%`,   opacity: 0,    transform: `translate(-50%, -50%) scaleX(${-scaleX}) rotate(-8deg) scale(0.9)` }
     ], {
-      duration: 3000,
+      duration: 1650,
       easing: 'ease-in-out',
       fill: 'forwards'
     });
@@ -2031,19 +2080,12 @@
       card.style.setProperty('--card-color', meta.color);
 
       if (!player) {
-        card.className = 'player-card disabled';
-        card.innerHTML = `
-          <div class="pc-top">
-            <div class="pc-name-wrap">
-              <span class="pc-swatch"></span>
-              <span class="pc-name">${meta.name} (${meta.seat})</span>
-            </div>
-            <span class="pc-role">Off</span>
-          </div>
-          <div class="pc-pieces-row"><span>Seat disabled</span></div>
-        `;
+        card.hidden = true;
+        card.className = 'player-card';
+        card.innerHTML = '';
         continue;
       }
+      card.hidden = false;
 
       const isActive = active && active.id === player.id && state.phase !== 'gameover';
       card.className = `player-card${isActive ? ' active' : ''}`;
@@ -3106,6 +3148,27 @@
     renderSetupSeats();
   }
 
+  // Password visibility toggle & strength meter
+  const pwInput = document.getElementById('auth-password');
+  const pwToggle = document.getElementById('btn-toggle-pw');
+  const pwFill = document.getElementById('pw-strength-fill');
+  const pwText = document.getElementById('pw-strength-text');
+  if (pwToggle && pwInput) {
+    pwToggle.addEventListener('click', () => {
+      const showing = pwInput.type === 'text';
+      pwInput.type = showing ? 'password' : 'text';
+      pwToggle.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+      pwToggle.textContent = showing ? '👁' : '🙈';
+    });
+    pwInput.addEventListener('input', () => {
+      const len = pwInput.value.length;
+      if (!len) { pwFill.style.width = '0%'; pwText.textContent = ''; return; }
+      if (len < 8) { pwFill.style.width = '30%'; pwFill.style.background = '#ef4444'; pwText.textContent = 'Weak — prefer 12+ characters or a passphrase.'; }
+      else if (len < 12) { pwFill.style.width = '65%'; pwFill.style.background = '#f59e0b'; pwText.textContent = 'Good — 12+ characters recommended.'; }
+      else { pwFill.style.width = '100%'; pwFill.style.background = '#22c55e'; pwText.textContent = 'Strong password!'; }
+    });
+  }
+
   // Auth tabs (Sign In / Sign Up)
   let authMode = 'signin';
   document.querySelectorAll('.auth-tab').forEach(tab => {
@@ -3126,8 +3189,13 @@
     const rawName = document.getElementById('auth-username').value.trim();
     const errorEl = document.getElementById('auth-error');
 
-    if (!email || password.length < 4) {
-      errorEl.textContent = 'Enter a valid email/mobile and password (min 4 chars).';
+    const cleanEmail = email.trim().toLowerCase();
+    if (authMode === 'signup' && !/^[^\s@]+@gmail\.com$/i.test(cleanEmail)) {
+      errorEl.textContent = 'Please register using a valid @gmail.com address.';
+      return;
+    }
+    if (!cleanEmail || password.length < 4) {
+      errorEl.textContent = 'Enter a valid Gmail address and password (min 4 chars, 12+ recommended).';
       return;
     }
 
@@ -3296,12 +3364,12 @@
     renderStoreSkins();
   });
   document.getElementById('btn-clear-store-filters').addEventListener('click', () => {
-    activeSkinFilter = 'all';
+    activeSkinFilter = 'board';
     storeEventFilter = 'all';
     storeOwnedFilter = 'all';
     storeSortMode = 'default';
     storeSearchQuery = '';
-    document.querySelectorAll('#skin-filter-tabs .skin-filter-btn').forEach(b => b.classList.toggle('active', b.dataset.skinFilter === 'all'));
+    document.querySelectorAll('#skin-filter-tabs .skin-filter-btn').forEach(b => b.classList.toggle('active', b.dataset.skinFilter === 'board'));
     document.getElementById('store-event-filter').value = 'all';
     document.getElementById('store-owned-filter').value = 'all';
     document.getElementById('store-sort-select').value = 'default';
@@ -3419,6 +3487,7 @@
 
   // Rematch (keeps seats, teams, piece types & settings, resets board)
   document.getElementById('btn-rematch').addEventListener('click', () => {
+    clearVictoryFX();
     winModal.hidden = true;
     startNewMatch();
   });
@@ -4249,7 +4318,94 @@
   }
 
   document.getElementById('btn-claim-daily').addEventListener('click', claimDailyBonus);
-  document.getElementById('btn-home-checkin').addEventListener('click', claimDailyBonus);
+  const CHECKIN_REWARDS = [
+    { day: 1, coins: 200,  gems: 0,  ico: '🪙', label: '200 Coins' },
+    { day: 2, coins: 300,  gems: 0,  ico: '🪙', label: '300 Coins' },
+    { day: 3, coins: 400,  gems: 2,  ico: '💎', label: '400 + 2💎' },
+    { day: 4, coins: 500,  gems: 0,  ico: '🪙', label: '500 Coins' },
+    { day: 5, coins: 700,  gems: 3,  ico: '💎', label: '700 + 3💎' },
+    { day: 6, coins: 900,  gems: 5,  ico: '💎', label: '900 + 5💎' },
+    { day: 7, coins: 2000, gems: 15, ico: '🎁', label: '2,000 + 15💎' }
+  ];
+  const checkinModal = document.getElementById('checkin-modal');
+  let checkinTimer = null;
+
+  function updateCheckinCountdown() {
+    const el = document.getElementById('checkin-countdown');
+    if (!el) return;
+    const now = new Date();
+    const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+    const diff = Math.max(0, Math.floor((next - now) / 1000));
+    const h = String(Math.floor(diff / 3600)).padStart(2, '0');
+    const m = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
+    const s = String(diff % 60).padStart(2, '0');
+    el.textContent = `Next reset: ${h}:${m}:${s}`;
+  }
+
+  function renderCheckinCalendar() {
+    if (!currentUser) return;
+    const grid = document.getElementById('checkin-days-grid');
+    const streakBadge = document.getElementById('checkin-streak-badge');
+    const claimBtn = document.getElementById('btn-checkin-claim-now');
+    const statusEl = document.getElementById('checkin-status-msg');
+    if (!grid) return;
+
+    const today = todayDateKey();
+    const claimedToday = currentUser.dailyClaimDate === today;
+    const streak = Number(currentUser.checkinStreak) || 0;
+    const currentDay = claimedToday ? Math.max(1, streak) : ((streak % 7) + 1);
+    if (streakBadge) streakBadge.textContent = `Streak: Day ${currentDay}/7`;
+
+    grid.innerHTML = '';
+    CHECKIN_REWARDS.forEach(r => {
+      const card = document.createElement('div');
+      const isClaimed = claimedToday ? r.day <= currentDay : r.day < currentDay;
+      const isAvailable = !claimedToday && r.day === currentDay;
+      card.className = `ci-day-card${r.day === 7 ? ' day-7' : ''}${isClaimed ? ' claimed' : isAvailable ? ' available' : ' locked'}`;
+      card.innerHTML = `${isClaimed ? '<span class="ci-tick">✓</span>' : ''}<span class="ci-day-ico">${r.ico}</span><strong>Day ${r.day}</strong><span>${r.label}</span>`;
+      grid.appendChild(card);
+    });
+
+    if (claimBtn) {
+      claimBtn.disabled = claimedToday;
+      claimBtn.textContent = claimedToday ? 'Claimed Today ✓' : `Claim Day ${currentDay}`;
+    }
+    if (statusEl) {
+      statusEl.hidden = !claimedToday;
+      if (claimedToday) statusEl.textContent = 'Already claimed today! Come back after midnight reset.';
+    }
+    updateCheckinCountdown();
+  }
+
+  function claimCalendarDay() {
+    if (!currentUser) return;
+    const today = todayDateKey();
+    if (currentUser.dailyClaimDate === today) return;
+    const prevStreak = Number(currentUser.checkinStreak) || 0;
+    const nextDay = (prevStreak % 7) + 1;
+    const rew = CHECKIN_REWARDS[nextDay - 1];
+    currentUser.coins = (Number(currentUser.coins) || 0) + rew.coins;
+    currentUser.gems = (Number(currentUser.gems) || 0) + rew.gems;
+    currentUser.checkinStreak = nextDay;
+    currentUser.dailyClaimDate = today;
+    SoundFX.buy();
+    haptic([20, 20, 35]);
+    saveUser();
+    syncDailyBonusButton();
+    syncLobbyUI();
+    renderCheckinCalendar();
+    showStoreToast(`Day ${nextDay} Check-In claimed! +${formatNumber(rew.coins)} 🪙${rew.gems ? ' +' + rew.gems + ' 💎' : ''}`);
+  }
+
+  document.getElementById('btn-home-checkin').addEventListener('click', () => {
+    renderCheckinCalendar();
+    checkinModal.hidden = false;
+    if (checkinTimer) clearInterval(checkinTimer);
+    checkinTimer = setInterval(updateCheckinCountdown, 1000);
+  });
+  document.getElementById('btn-checkin-claim-now').addEventListener('click', claimCalendarDay);
+  document.getElementById('btn-close-checkin').addEventListener('click', () => { checkinModal.hidden = true; if (checkinTimer) clearInterval(checkinTimer); });
+  document.getElementById('btn-checkin-close-ok').addEventListener('click', () => { checkinModal.hidden = true; if (checkinTimer) clearInterval(checkinTimer); });
 
   document.querySelectorAll('[data-buy-coins]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -4421,6 +4577,7 @@
   });
 
   document.getElementById('btn-win-lobby').addEventListener('click', () => {
+    clearVictoryFX();
     clearAiTimer();
     winModal.hidden = true;
     showScreen('lobby');

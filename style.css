@@ -6395,3 +6395,200 @@ body.reduced-motion .tut-fs-piece.tap-target {
     border-width: 6px;
   }
 }
+
+/* ================= AUTH PASSWORD STRENGTH & VISIBILITY ================= */
+.pw-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pw-input-wrap input {
+  width: 100%;
+  padding-right: 40px;
+}
+
+.pw-toggle-btn {
+  position: absolute;
+  right: 8px;
+  background: transparent;
+  border: none;
+  color: #cfe0ff;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.pw-strength-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  margin-top: 3px;
+}
+
+.pw-strength-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+.field-hint {
+  font-size: 11px;
+  color: #bcd4ff;
+  line-height: 1.3;
+}
+
+/* ================= HIDE DISABLED PLAYER CARDS (2P/3P/4P REFLOW) ================= */
+.player-card[hidden] {
+  display: none !important;
+}
+
+/* ================= 7-DAY DAILY CHECK-IN CALENDAR ================= */
+.checkin-card {
+  max-width: 500px;
+}
+
+.checkin-days-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.ci-day-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border-radius: 12px;
+  background: rgba(6, 22, 58, 0.78);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  text-align: center;
+  color: #e2e8f0;
+  font-size: 11px;
+}
+
+.ci-day-card.day-7 {
+  grid-column: span 2;
+  background: linear-gradient(135deg, rgba(161, 98, 7, 0.55), rgba(146, 64, 14, 0.75));
+  border-color: #fde047;
+}
+
+.ci-day-card.claimed {
+  border-color: #6ee79c;
+  opacity: 0.78;
+}
+
+.ci-day-card.available {
+  border: 2.5px solid #fde047;
+  background: linear-gradient(180deg, rgba(244, 198, 79, 0.28), rgba(16, 56, 132, 0.9));
+  box-shadow: 0 0 18px rgba(253, 224, 71, 0.5);
+}
+
+.ci-day-card.locked {
+  opacity: 0.52;
+}
+
+.ci-day-ico {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.ci-day-card strong {
+  font-size: 12px;
+  color: #fde047;
+}
+
+.ci-tick {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  font-size: 12px;
+  font-weight: 900;
+  color: #6ee79c;
+}
+
+.checkin-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+/* ================= SAFE BOX SHIELD SHIMMER & HOME ENTRY GLOW ================= */
+.cell.safe-shimmer {
+  animation: safe-shield-flash 0.65s ease-out;
+}
+
+@keyframes safe-shield-flash {
+  0% { box-shadow: inset 0 0 0 4px #38bdf8, 0 0 18px #38bdf8; }
+  100% { box-shadow: inset 0 0 0 0 transparent; }
+}
+
+.cell.home-glow {
+  animation: home-entry-burst 0.85s ease-out;
+}
+
+@keyframes home-entry-burst {
+  0% { box-shadow: inset 0 0 28px #fff, 0 0 34px #fde047; transform: scale(1.06); }
+  100% { box-shadow: inset 0 0 18px rgba(154, 98, 12, 0.28); transform: scale(1); }
+}
+
+/* ================= SEASONAL VICTORY FX (RAINBOW, SANTA & FIREWORKS) ================= */
+.victory-fx-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 290;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.victory-fx-layer[hidden] {
+  display: none !important;
+}
+
+.xmas-rainbow-arc {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: min(92vw, 760px);
+  height: min(46vw, 380px);
+  transform: translate(-50%, -50%) scale(0.8);
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: conic-gradient(from 270deg at 50% 100%,
+    rgba(239, 68, 68, 0.55) 0deg 25deg,
+    rgba(249, 115, 22, 0.55) 25deg 50deg,
+    rgba(250, 204, 21, 0.55) 50deg 75deg,
+    rgba(34, 197, 94, 0.55) 75deg 100deg,
+    rgba(56, 189, 248, 0.55) 100deg 130deg,
+    rgba(168, 85, 247, 0.55) 130deg 180deg);
+  -webkit-mask: radial-gradient(circle at 50% 100%, transparent 56%, #000 58%, #000 96%, transparent 98%);
+  mask: radial-gradient(circle at 50% 100%, transparent 56%, #000 58%, #000 96%, transparent 98%);
+  opacity: 0;
+  animation: rainbow-reveal 1.8s ease-out forwards;
+  filter: blur(2px) drop-shadow(0 0 24px rgba(253, 224, 71, 0.45));
+}
+
+@keyframes rainbow-reveal {
+  0% { opacity: 0; transform: translate(-50%, -45%) scale(0.75); }
+  100% { opacity: 0.92; transform: translate(-50%, -50%) scale(1); }
+}
+
+.victory-spark {
+  position: absolute;
+  font-size: 20px;
+  pointer-events: none;
+  animation: spark-pop 1.5s ease-out forwards;
+}
+
+@keyframes spark-pop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+  25% { opacity: 1; transform: translate(-50%, -50%) scale(1.3); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--sx, 0px)), calc(-50% + var(--sy, -90px))) scale(0.7); }
+}
