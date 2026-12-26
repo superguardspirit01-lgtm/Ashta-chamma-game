@@ -98,6 +98,16 @@
     <main class="lobby-content">
       <!-- HOME TAB -->
       <div id="tab-home" class="lobby-tab active">
+        <!-- Home Body Top Corner Actions (NOT in header) -->
+        <div class="home-corner-actions">
+          <button type="button" id="btn-home-rules" class="home-corner-btn rules-btn" title="Game Rules">
+            <span>📜</span><span>Rules</span>
+          </button>
+          <button type="button" id="btn-home-checkin" class="home-corner-btn checkin-btn" title="Daily Check-In Bonus">
+            <span>🎁</span><span id="checkin-btn-label">Daily Check-In</span>
+          </button>
+        </div>
+
         <!-- Dynamic Event Pack Lobby Decorations (swapped per equipped event theme!) -->
         <div id="lobby-event-decor" class="lobby-xmas-decor" aria-hidden="true"></div>
 
@@ -294,8 +304,8 @@
         <button id="btn-open-emotes" class="btn-icon" title="Quick Emotes">
           <span class="icon">💬</span> <span class="btn-label">Emote</span>
         </button>
-        <button id="btn-rules" class="btn-icon" title="View game rules">
-          <span class="icon">?</span> <span class="btn-label">Rules</span>
+        <button id="btn-game-settings" class="btn-icon" title="Settings">
+          <span class="icon">⚙</span> <span class="btn-label">Settings</span>
         </button>
         <button id="btn-sound" class="btn-icon" title="Toggle sound">
           <span id="sound-icon" class="icon">🔊</span>
@@ -549,15 +559,15 @@
           <span>⚡ Auto-Move (1 legal)</span>
           <button type="button" id="btn-settings-automove" class="lk-btn-outline-sm">Off</button>
         </div>
-        <div class="setting-row">
+        <div class="setting-row" hidden>
           <span>🎞 Reduced Motion</span>
           <button type="button" id="btn-settings-motion" class="lk-btn-outline-sm">Off</button>
         </div>
         <div class="setting-row">
-          <span>📳 Haptics</span>
+          <span>📳 Vibration</span>
           <button type="button" id="btn-settings-haptics" class="lk-btn-outline-sm">On</button>
         </div>
-        <div class="setting-row">
+        <div class="setting-row" hidden>
           <span>👁 Colorblind Patterns</span>
           <button type="button" id="btn-settings-colorblind" class="lk-btn-outline-sm">Off</button>
         </div>
@@ -616,49 +626,89 @@
       </div>
 
       <div class="rules-body">
-        <div class="rule-block">
-          <h3>1. Pieces (Coins)</h3>
-          <p>Each player has <strong>3 Child coins</strong> (smaller circles) and <strong>1 Parent coin</strong> (larger coin with a crown ★).</p>
-        </div>
-
-        <div class="rule-block">
-          <h3>2. Rolling the 5 Black/White Tokens</h3>
-          <div class="odds-grid">
-            <div><span class="chip">1W • 4B</span> → <strong>1</strong> move</div>
-            <div><span class="chip">2W • 3B</span> → <strong>2</strong> moves</div>
-            <div><span class="chip">3W • 2B</span> → <strong>3</strong> moves</div>
-            <div><span class="chip highlight">4W • 1B</span> → <strong>4</strong> moves <em>(Chamma)</em></div>
-            <div class="wide"><span class="chip highlight">5W • 0B</span> or <span class="chip highlight">0W • 5B</span> → <strong>8</strong> moves <em>(Ashta)</em></div>
+        <details class="rule-acc" open>
+          <summary>1. Objective &amp; Board Layout</summary>
+          <div class="rule-acc-body">
+            <p>Move all <strong>4 coins</strong> (3 Child + 1 Parent) from your starting X box around the counter-clockwise spiral path into the golden center <strong>HOME</strong> X box first.</p>
+            <div class="rules-mini-board" id="rules-mini-board" aria-label="5 by 5 Ashta Chamma board diagram"></div>
           </div>
-          <p class="muted">Rolling <strong>Chamma (4)</strong> or <strong>Ashta (8)</strong> immediately lets you <strong>roll again</strong> until you get 1, 2, or 3 — then you choose the order to play all collected rolls! Capturing or reaching Home also grants a bonus roll.</p>
-        </div>
+        </details>
 
-        <div class="rule-block">
-          <h3>3. Opening Rule</h3>
-          <p>A player is locked at their starting X box until they roll <strong>Chamma (4)</strong> or <strong>Ashta (8)</strong>. After opening, they collect all bonus rolls and play them one by one.</p>
-        </div>
+        <details class="rule-acc">
+          <summary>2. Parent &amp; Child Pieces</summary>
+          <div class="rule-acc-body">
+            <ul>
+              <li><strong>3 Child pieces</strong> (`1`, `2`, `3`) — move the full rolled value on any roll.</li>
+              <li><strong>1 Parent piece</strong> (larger, marked <strong>★</strong>) — moves <strong>half</strong> of even rolls only.</li>
+            </ul>
+          </div>
+        </details>
 
-        <div class="rule-block">
-          <h3>4. Parent vs. Child &amp; Safe Box Rules</h3>
-          <ul>
-            <li><strong>Parent (★):</strong> Moves <strong>half</strong> the rolled value (<code>2→1</code>, <code>4→2</code>, <code>8→4</code>). <strong>Cannot move on odd rolls</strong> (1 or 3). Can <strong>only kill another player's Parent</strong>.</li>
-            <li><strong>Child:</strong> Moves the <strong>full</strong> rolled value on any roll (<code>1, 2, 3, 4, 8</code>). Can <strong>only kill another player's Child</strong>.</li>
-            <li><strong>One Piece Per Box:</strong> Outside the 5 X boxes, <strong>no two pieces can share the same box</strong> (own, teammate, or opposite-type enemy). Only a matching-type enemy can be displaced by capture.</li>
-          </ul>
-        </div>
+        <details class="rule-acc" open>
+          <summary>3. Five Black/White Token Results</summary>
+          <div class="rule-acc-body">
+            <div class="token-rules-table">
+              <div class="tr-row"><span class="mini-5"><i class="w"></i><i></i><i></i><i></i><i></i></span><strong>1W • 4B</strong><span>→ <b>1</b> move</span></div>
+              <div class="tr-row"><span class="mini-5"><i class="w"></i><i class="w"></i><i></i><i></i><i></i></span><strong>2W • 3B</strong><span>→ <b>2</b> moves</span></div>
+              <div class="tr-row"><span class="mini-5"><i class="w"></i><i class="w"></i><i class="w"></i><i></i><i></i></span><strong>3W • 2B</strong><span>→ <b>3</b> moves</span></div>
+              <div class="tr-row special"><span class="mini-5"><i class="w"></i><i class="w"></i><i class="w"></i><i class="w"></i><i></i></span><strong>4W • 1B</strong><span>→ <b>4</b> (Chamma ★)</span></div>
+              <div class="tr-row special"><span class="mini-5"><i class="w"></i><i class="w"></i><i class="w"></i><i class="w"></i><i class="w"></i></span><strong>5W • 0B</strong><span>→ <b>8</b> (Ashta ★)</span></div>
+              <div class="tr-row special"><span class="mini-5"><i></i><i></i><i></i><i></i><i></i></span><strong>0W • 5B</strong><span>→ <b>8</b> (Ashta ★)</span></div>
+            </div>
+          </div>
+        </details>
 
-        <div class="rule-block">
-          <h3>5. Safe Boxes &amp; Winning</h3>
-          <p>All <strong>5 X boxes</strong> (4 outer starts + center goal) are safe — no kills can occur on them. Once a piece enters the <strong>center X box</strong>, it is finished and cannot leave (exact roll required to enter).</p>
-        </div>
+        <details class="rule-acc">
+          <summary>4. Opening &amp; Collected Bonus Rolls</summary>
+          <div class="rule-acc-body">
+            <p>Each player stays locked at their starting X box until they roll <strong>Chamma (4)</strong> or <strong>Ashta (8)</strong>. Rolling 4 or 8 immediately lets you <strong>roll again</strong> until you roll 1, 2, or 3 — then click any collected roll chip to choose your move order!</p>
+          </div>
+        </details>
 
-        <div class="rule-block">
-          <h3>6. Team Up (2 vs 2)</h3>
-          <p>In 4-player Team Up mode, opposite players form a team (<strong>Red + Green</strong> vs <strong>Blue + Yellow</strong>). Teammates cannot kill each other. Once one player finishes all 4 of their pieces in the center, they keep rolling and moving their teammate's pieces! First team with all 8 pieces home wins.</p>
-        </div>
+        <details class="rule-acc">
+          <summary>5. Parent vs. Child Movement</summary>
+          <div class="rule-acc-body">
+            <ul>
+              <li><strong>Parent (★):</strong> Moves <code>2→1</code>, <code>4→2</code>, <code>8→4</code>. <strong>Cannot move on odd rolls (1 or 3).</strong></li>
+              <li><strong>Child:</strong> Moves full value on <code>1, 2, 3, 4, 8</code>.</li>
+            </ul>
+          </div>
+        </details>
+
+        <details class="rule-acc">
+          <summary>6. Captures &amp; One Piece Per Box</summary>
+          <div class="rule-acc-body">
+            <ul>
+              <li><strong>Parent kills Parent only.</strong> <strong>Child kills Child only.</strong></li>
+              <li>Outside the 5 safe X boxes, <strong>only one piece</strong> may occupy a square. Landing on an enemy of matching type sends it back to its start and awards a bonus roll.</li>
+            </ul>
+          </div>
+        </details>
+
+        <details class="rule-acc">
+          <summary>7. Safe X Boxes</summary>
+          <div class="rule-acc-body">
+            <p>All <strong>5 X boxes</strong> (South, East, North, West starts + center HOME) are safe. Multiple pieces can share them and no captures can occur.</p>
+          </div>
+        </details>
+
+        <details class="rule-acc">
+          <summary>8. Exact Finish &amp; Winning</summary>
+          <div class="rule-acc-body">
+            <p>An exact roll is required to enter the center <strong>HOME</strong> X box. Once inside, a piece cannot leave. First player (or team) with all pieces home wins!</p>
+          </div>
+        </details>
+
+        <details class="rule-acc">
+          <summary>9. Team Up (2 vs 2)</summary>
+          <div class="rule-acc-body">
+            <p>Opposite seats pair up (<strong>Red + Green</strong> vs <strong>Blue + Yellow</strong>). Teammates cannot capture each other. Once one player finishes all 4 pieces, they keep rolling and moving their teammate’s pieces!</p>
+          </div>
+        </details>
       </div>
 
-      <div class="modal-footer">
+      <div class="modal-footer win-actions">
+        <button type="button" id="btn-rules-tutorial" class="lk-dialog-btn-blue">📘 Start Tutorial</button>
         <button id="btn-rules-ok" class="btn-primary-lg">Got it</button>
       </div>
     </div>
@@ -709,20 +759,34 @@
     </div>
   </div>
 
-  <!-- Interactive Tutorial Modal -->
+  <!-- Interactive 12-Step Guided Tutorial Modal -->
   <div id="tutorial-modal" class="modal-backdrop" hidden>
-    <div class="modal-card lk-dialog-card">
+    <div class="modal-card lk-dialog-card tutorial-card-wide">
       <div class="modal-header rules-header">
         <div>
-          <h2>📘 How to Play</h2>
-          <p id="tutorial-step-counter">Step 1 of 6</p>
+          <h2>📘 Interactive Tutorial</h2>
+          <p id="tutorial-step-counter">Step 1 of 12</p>
         </div>
-        <button id="btn-close-tutorial" class="btn-close" aria-label="Close tutorial">&times;</button>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button type="button" id="btn-tut-skip" class="lk-btn-outline-sm">Skip</button>
+          <button id="btn-close-tutorial" class="btn-close" aria-label="Close tutorial">&times;</button>
+        </div>
       </div>
-      <div id="tutorial-body" class="tutorial-body"></div>
-      <div class="modal-footer win-actions">
-        <button type="button" id="btn-tut-prev" class="lk-dialog-btn-blue">← Back</button>
-        <button type="button" id="btn-tut-next" class="lk-dialog-btn-gold">Next →</button>
+
+      <div class="tut-layout">
+        <div class="tut-board-wrap">
+          <div id="tut-board" class="tut-board" aria-label="Interactive tutorial 5 by 5 board"></div>
+          <div id="tut-action-bar" class="tut-action-bar"></div>
+        </div>
+        <div class="tut-side-panel">
+          <div id="tutorial-body" class="tutorial-body"></div>
+          <div id="tut-feedback" class="tut-feedback" role="status" aria-live="polite"></div>
+          <div class="tut-controls-row">
+            <button type="button" id="btn-tut-restart" class="lk-btn-outline-sm">↻ Restart</button>
+            <button type="button" id="btn-tut-prev" class="lk-dialog-btn-blue">← Back</button>
+            <button type="button" id="btn-tut-next" class="lk-dialog-btn-gold">Next →</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>

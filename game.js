@@ -807,6 +807,12 @@
       alert('Please enable at least 2 players to start the game.');
       return;
     }
+    // Enforce minimum 1 human player so matches aren't all bots!
+    const humanCount = setupConfig.seats.filter(s => s === 'human').length;
+    if (humanCount < 1) {
+      alert('At least 1 human player is required to start the game.');
+      return;
+    }
     setupModal.hidden = true;
     showScreen('game');
     matchSubtitleEl.textContent = `${setupConfig.playScope === 'online' ? 'Online' : 'Offline'} • ${setupConfig.mode === 'team' ? 'Team Up (2v2)' : 'Individual'}`;
@@ -1346,11 +1352,12 @@
     const { piece, steps, targetStep, targetCoord, captures, reachesGoal } = move;
     const owner = state.players[piece.owner];
 
-    // Step-by-step hop along spiral path (slower, clearly readable pace)
+    // Step-by-step hop along spiral path (slower, clearly readable pace + tactile vibration per block!)
     for (let s = 1; s <= steps; s++) {
       if (state.matchSeq !== mySeq) return;
       piece.step += 1;
       SoundFX.step(s - 1);
+      haptic(14);
       renderPieces();
       await sleep(340);
     }
@@ -1960,7 +1967,10 @@
         ? `${p.name}: Click to roll`
         : `${p.name} (${p.seat})`;
       if (canRoll) {
-        btn.addEventListener('click', handleRoll);
+        btn.addEventListener('click', () => {
+          haptic(28);
+          handleRoll();
+        });
       }
 
       // Slot beside the square ★ button
@@ -2298,8 +2308,34 @@
     document.getElementById('sound-icon').textContent = isMuted ? '🔇' : '🔊';
   });
 
-  document.getElementById('btn-rules').addEventListener('click', () => {
+  function renderRulesMiniBoard() {
+    const el = document.getElementById('rules-mini-board');
+    if (!el || el.childElementCount > 0) return;
+    const labels = { '0,2': 'N', '2,4': 'E', '4,2': 'S', '2,0': 'W', '2,2': '★' };
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 5; c++) {
+        const key = `${r},${c}`;
+        const cell = document.createElement('div');
+        cell.className = `rmb-cell${key === '2,2' ? ' goal' : SAFE_COORDS.has(key) ? ' safe' : ''}`;
+        if (labels[key]) cell.textContent = labels[key];
+        el.appendChild(cell);
+      }
+    }
+  }
+
+  function openRulesModal() {
+    renderRulesMiniBoard();
     rulesModal.hidden = false;
+  }
+
+  document.getElementById('btn-game-settings').addEventListener('click', () => {
+    syncLobbyUI();
+    settingsModal.hidden = false;
+  });
+  document.getElementById('btn-home-rules').addEventListener('click', openRulesModal);
+  document.getElementById('btn-rules-tutorial').addEventListener('click', () => {
+    rulesModal.hidden = true;
+    openTutorial();
   });
   const logModal = document.getElementById('log-modal');
   document.getElementById('btn-open-log').addEventListener('click', () => {
@@ -2656,8 +2692,8 @@
     if (hapticBtn) hapticBtn.textContent = state.hapticsEnabled ? 'On' : 'Off';
     const cbBtn = document.getElementById('btn-settings-colorblind');
     if (cbBtn) cbBtn.textContent = state.colorblindMode ? 'On' : 'Off';
-    document.body.classList.toggle('reduced-motion', Boolean(state.reducedMotion));
-    document.body.classList.toggle('colorblind-mode', Boolean(state.colorblindMode));
+    // Temporarily paused features kept off
+    document.body.classList.remove('reduced-motion', 'colorblind-mode');
     applyEquippedSkins();
     initSnowLayer();
     if (typeof syncDailyBonusButton === 'function') syncDailyBonusButton();
@@ -3301,34 +3337,291 @@
   });
   document.getElementById('btn-close-missions').addEventListener('click', () => { missionsModal.hidden = true; });
 
-  // Interactive Guided Tutorial Modal
-  const TUTORIAL_STEPS = [
-    { ico: '🪙', title: '1. Five Two-Sided Tokens', body: 'Each roll throws 5 black/white tokens: 1W = 1, 2W = 2, 3W = 3, 4W = 4 (Chamma — roll again!), 5W or 0W = 8 (Ashta — roll again!).' },
-    { ico: '🚪', title: '2. Opening Your Seat', body: 'Your coins stay safely in your starting X box until you roll Chamma (4) or Ashta (8). After that, any valid roll moves them.' },
-    { ico: '★', title: '3. Parent vs Child Rules', body: 'You have 3 Child coins (move full roll, capture enemy Child only) and 1 larger Parent coin marked ★ (moves roll ÷ 2 on even rolls only, captures enemy Parent only).' },
-    { ico: '🛡️', title: '4. Safe X Boxes & Single Occupancy', body: 'All 5 X boxes are safe — no captures happen there. Outside X boxes, no two pieces can share the same cell unless a matching-type enemy is captured.' },
-    { ico: '🎯', title: '5. Collected Bonus Rolls', body: 'When you roll Chamma (4) or Ashta (8), keep rolling until you get 1, 2, or 3. Then click any collected roll chip beside your ★ button to choose your move order!' },
-    { ico: '🏆', title: '6. Exact Finishing & Team Up', body: 'Land exactly in the center HOME X box to finish a coin. In Team Up (2 vs 2), once you finish all 4 of your coins, you roll and move your teammate’s coins!' }
+  // Interactive 12-Step Guided Tutorial Engine (isolated from live match state & balances)
+  const TUT_STEPS = [
+    {
+      title: '1. The 5×5 Board & Safe X Boxes',
+      text: 'This is the classic Ashta Chamma board. The 4 outer X boxes are player start points (N, E, S, W) and the golden center X box is HOME. Follow the counter-clockwise spiral to reach the center!',
+      hl: ['0,2', '2,4', '4,2', '2,0', '2,2'],
+      pieces: [{ r: 4, c: 2, color: 'red', type: 'parent', label: '★' }]
+    },
+    {
+      title: '2. 3 Child Pieces & 1 Parent Piece',
+      text: 'Every player commands 3 smaller Child coins (1, 2, 3) and 1 larger Parent coin marked ★. Only matching types can capture each other!',
+      hl: ['4,2'],
+      pieces: [
+        { r: 4, c: 2, color: 'red', type: 'parent', label: '★' },
+        { r: 4, c: 3, color: 'red', type: 'child', label: '1' },
+        { r: 4, c: 4, color: 'red', type: 'child', label: '2' },
+        { r: 3, c: 4, color: 'red', type: 'child', label: '3' }
+      ]
+    },
+    {
+      title: '3. Roll the Five Black/White Tokens',
+      text: 'Tap Roll below to throw the 5 two-sided tokens. White faces count your move!',
+      interactive: 'roll',
+      rollResult: [true, true, true, false, false],
+      rollMsg: '3 White • 2 Black → 3 Moves!',
+      hl: ['4,2'],
+      pieces: [{ r: 4, c: 2, color: 'red', type: 'child', label: '1' }]
+    },
+    {
+      title: '4. Token Values & Special Rolls',
+      text: '1W = 1 move • 2W = 2 • 3W = 3 • 4W = 4 (Chamma — Roll Again!) • 5W or 5B = 8 (Ashta — Roll Again!).',
+      tokens: [true, true, true, true, false],
+      hl: ['2,2'],
+      pieces: [{ r: 4, c: 2, color: 'red', type: 'parent', label: '★' }]
+    },
+    {
+      title: '5. Unlock With Chamma (4) or Ashta (8)',
+      text: 'Players stay locked at their starting X box until they roll Chamma (4) or Ashta (8). Tap Roll to get Chamma and unlock!',
+      interactive: 'roll',
+      rollResult: [true, true, true, true, false],
+      rollMsg: '4 White • 1 Black → CHAMMA (4)! Seat Unlocked!',
+      hl: ['4,2'],
+      pieces: [{ r: 4, c: 2, color: 'red', type: 'child', label: '1' }]
+    },
+    {
+      title: '6. Tap a Child Piece to Move',
+      text: 'Child coins move the full rolled value. Tap the glowing Red Child coin to advance 2 squares along the path!',
+      interactive: 'tap',
+      hl: ['4,4'],
+      pieces: [{ r: 4, c: 2, color: 'red', type: 'child', label: '1', tap: true }],
+      afterPieces: [{ r: 4, c: 4, color: 'red', type: 'child', label: '1' }],
+      afterMsg: 'Nice move! Child 1 moved 2 squares forward.'
+    },
+    {
+      title: '7. Bonus Rolls & Choosing Order',
+      text: 'When you roll Chamma (4) or Ashta (8), keep rolling until you get 1, 2, or 3. Tap any collected roll chip below to choose which roll to play first!',
+      interactive: 'chip',
+      chips: ['4★', '2'],
+      hl: ['4,3'],
+      pieces: [{ r: 4, c: 2, color: 'red', type: 'child', label: '1' }],
+      afterMsg: 'Great! You can spend your collected rolls in any order.'
+    },
+    {
+      title: '8. Parent Moves Half (Even Rolls Only)',
+      text: 'The Parent ★ moves roll ÷ 2 (2→1, 4→2, 8→4) and CANNOT move on odd rolls (1 or 3). Tap the glowing Parent ★ to move 2 squares on a roll of 4!',
+      interactive: 'tap',
+      hl: ['4,4'],
+      pieces: [{ r: 4, c: 2, color: 'red', type: 'parent', label: '★', tap: true }],
+      afterPieces: [{ r: 4, c: 4, color: 'red', type: 'parent', label: '★' }],
+      afterMsg: 'Correct! Roll of 4 moves Parent ★ exactly 2 squares.'
+    },
+    {
+      title: '9. Matching-Type Capture & Bonus Roll',
+      text: 'Child captures Child only; Parent captures Parent only. Tap your Red Child to capture the Blue Child and earn a bonus roll!',
+      interactive: 'tap',
+      hlKill: ['3,4'],
+      pieces: [
+        { r: 4, c: 4, color: 'red', type: 'child', label: '1', tap: true },
+        { r: 3, c: 4, color: 'blue', type: 'child', label: '2' }
+      ],
+      afterPieces: [
+        { r: 3, c: 4, color: 'red', type: 'child', label: '1' },
+        { r: 2, c: 4, color: 'blue', type: 'child', label: '2' }
+      ],
+      afterMsg: 'Captured! Blue Child returns to start & you earn +1 bonus roll!'
+    },
+    {
+      title: '10. Safe X Boxes & Single Occupancy',
+      text: 'All 5 X boxes are safe (no captures, multiple coins allowed). On normal squares, only ONE piece can occupy a box at a time.',
+      hl: ['0,2', '2,4', '4,2', '2,0', '2,2'],
+      pieces: [
+        { r: 2, c: 4, color: 'blue', type: 'child', label: '1' },
+        { r: 2, c: 4, color: 'red', type: 'child', label: '2' }
+      ]
+    },
+    {
+      title: '11. Exact Roll to Enter HOME',
+      text: 'You need an exact roll to land in the golden center HOME X box. Tap the glowing coin to finish it with a roll of 1!',
+      interactive: 'tap',
+      hl: ['2,2'],
+      pieces: [{ r: 3, c: 2, color: 'red', type: 'parent', label: '★', tap: true }],
+      afterPieces: [{ r: 2, c: 2, color: 'red', type: 'parent', label: '★' }],
+      afterMsg: 'Goal! Once a coin enters HOME, it stays safe forever!'
+    },
+    {
+      title: '12. Team Up (2 vs 2) — Optional Mode',
+      text: 'Opposite seats form a team (Red + Green vs Blue + Yellow). Teammates cannot capture each other. Once you finish all 4 of your coins, you roll and move your teammate’s coins!',
+      hl: ['4,2', '0,2'],
+      pieces: [
+        { r: 4, c: 2, color: 'red', type: 'parent', label: '★' },
+        { r: 0, c: 2, color: 'green', type: 'parent', label: '★' },
+        { r: 2, c: 4, color: 'blue', type: 'child', label: '1' },
+        { r: 2, c: 0, color: 'yellow', type: 'child', label: '1' }
+      ]
+    }
   ];
+
   let tutIdx = 0;
+  let tutStepDone = false;
+  let tutCompletedScreen = false;
   const tutorialModal = document.getElementById('tutorial-modal');
-  function renderTutorialStep() {
-    const s = TUTORIAL_STEPS[tutIdx];
-    document.getElementById('tutorial-step-counter').textContent = `Step ${tutIdx + 1} of ${TUTORIAL_STEPS.length}`;
-    document.getElementById('tutorial-body').innerHTML = `<span class="tut-ico">${s.ico}</span><h3>${escapeHtml(s.title)}</h3><p>${escapeHtml(s.body)}</p>`;
-    document.getElementById('btn-tut-prev').disabled = tutIdx === 0;
-    document.getElementById('btn-tut-next').textContent = tutIdx === TUTORIAL_STEPS.length - 1 ? 'Done ✓' : 'Next →';
+
+  function renderTutBoard(pieces, hlKeys = [], hlKillKeys = []) {
+    const board = document.getElementById('tut-board');
+    if (!board) return;
+    board.innerHTML = '';
+    const labels = { '0,2': 'N', '2,4': 'E', '4,2': 'S', '2,0': 'W', '2,2': 'HOME' };
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 5; c++) {
+        const key = `${r},${c}`;
+        const cell = document.createElement('div');
+        cell.className = `tut-cell${(r + c) % 2 === 1 ? ' alt' : ''}${key === '2,2' ? ' goal' : SAFE_COORDS.has(key) ? ' safe' : ''}${hlKeys.includes(key) ? ' hl' : ''}${hlKillKeys.includes(key) ? ' hl-kill' : ''}`;
+        const here = (pieces || []).filter(p => p.r === r && p.c === c);
+        if (here.length === 0 && labels[key]) {
+          cell.textContent = labels[key];
+        } else {
+          here.forEach(p => {
+            const coin = document.createElement('div');
+            coin.className = `tut-piece ${p.color} ${p.type}${p.tap && !tutStepDone ? ' tap-me' : ''}`;
+            coin.textContent = p.label;
+            if (p.tap && !tutStepDone) {
+              const ptr = document.createElement('span');
+              ptr.className = 'tut-pointer';
+              ptr.textContent = '👆';
+              coin.appendChild(ptr);
+              coin.addEventListener('click', () => {
+                tutStepDone = true;
+                SoundFX.step(2);
+                haptic(18);
+                renderTutorialStep();
+              });
+            }
+            cell.appendChild(coin);
+          });
+        }
+        board.appendChild(cell);
+      }
+    }
   }
-  document.getElementById('btn-open-tutorial').addEventListener('click', () => {
+
+  function renderTutorialStep() {
+    const counterEl = document.getElementById('tutorial-step-counter');
+    const bodyEl = document.getElementById('tutorial-body');
+    const barEl = document.getElementById('tut-action-bar');
+    const fbEl = document.getElementById('tut-feedback');
+    const prevBtn = document.getElementById('btn-tut-prev');
+    const nextBtn = document.getElementById('btn-tut-next');
+
+    if (tutCompletedScreen) {
+      counterEl.textContent = 'Completed!';
+      renderTutBoard([{ r: 2, c: 2, color: 'red', type: 'parent', label: '★' }], ['2,2']);
+      barEl.innerHTML = '';
+      bodyEl.innerHTML = `<h3>🎉 Tutorial Complete!</h3><p>You’re ready to play Ashta Chamma with full Parent &amp; Child rules. Practice anytime against Bots or pass-and-play with friends!</p>`;
+      fbEl.textContent = '';
+      prevBtn.textContent = 'View Rules';
+      prevBtn.disabled = false;
+      nextBtn.textContent = 'Play Offline';
+      nextBtn.disabled = false;
+      return;
+    }
+
+    const s = TUT_STEPS[tutIdx];
+    const piecesToShow = (tutStepDone && s.afterPieces) ? s.afterPieces : (s.pieces || []);
+    counterEl.textContent = `Step ${tutIdx + 1} of ${TUT_STEPS.length}`;
+    bodyEl.innerHTML = `<h3>${escapeHtml(s.title)}</h3><p>${escapeHtml(s.text)}</p>`;
+    renderTutBoard(piecesToShow, s.hl || [], s.hlKill || []);
+
+    barEl.innerHTML = '';
+    if (s.tokens) {
+      const wrap = document.createElement('div');
+      wrap.className = 'pod-mini-tokens';
+      s.tokens.forEach(isW => {
+        const t = document.createElement('span');
+        t.className = `pod-mini-token ${isW ? 'white' : 'black'}`;
+        wrap.appendChild(t);
+      });
+      barEl.appendChild(wrap);
+    }
+
+    if (s.interactive === 'roll') {
+      if (tutStepDone && s.rollResult) {
+        const wrap = document.createElement('div');
+        wrap.className = 'pod-mini-tokens';
+        s.rollResult.forEach(isW => {
+          const t = document.createElement('span');
+          t.className = `pod-mini-token ${isW ? 'white' : 'black'}`;
+          wrap.appendChild(t);
+        });
+        barEl.appendChild(wrap);
+      } else {
+        const rb = document.createElement('button');
+        rb.type = 'button';
+        rb.className = 'lk-btn-gold-sm';
+        rb.textContent = '🎲 Tap to Roll';
+        rb.addEventListener('click', () => {
+          tutStepDone = true;
+          SoundFX.rollStart();
+          haptic(25);
+          renderTutorialStep();
+        });
+        barEl.appendChild(rb);
+      }
+    } else if (s.interactive === 'chip' && s.chips) {
+      s.chips.forEach(lbl => {
+        const ch = document.createElement('button');
+        ch.type = 'button';
+        ch.className = `pod-chip special${tutStepDone ? ' selected' : ''}`;
+        ch.textContent = lbl;
+        ch.addEventListener('click', () => {
+          tutStepDone = true;
+          SoundFX.click();
+          haptic(18);
+          renderTutorialStep();
+        });
+        barEl.appendChild(ch);
+      });
+    }
+
+    fbEl.textContent = tutStepDone ? (s.afterMsg || s.rollMsg || 'Done! Tap Next to continue.') : (s.interactive ? 'Complete the highlighted action above to continue.' : '');
+    prevBtn.textContent = '← Back';
+    prevBtn.disabled = tutIdx === 0;
+    nextBtn.textContent = tutIdx === TUT_STEPS.length - 1 ? 'Finish ✓' : 'Next →';
+    nextBtn.disabled = Boolean(s.interactive && !tutStepDone);
+  }
+
+  function openTutorial() {
     tutIdx = 0;
+    tutStepDone = false;
+    tutCompletedScreen = false;
     renderTutorialStep();
     tutorialModal.hidden = false;
-  });
+  }
+
+  document.getElementById('btn-open-tutorial').addEventListener('click', openTutorial);
   document.getElementById('btn-close-tutorial').addEventListener('click', () => { tutorialModal.hidden = true; });
-  document.getElementById('btn-tut-prev').addEventListener('click', () => { if (tutIdx > 0) { tutIdx--; renderTutorialStep(); } });
+  document.getElementById('btn-tut-skip').addEventListener('click', () => { tutorialModal.hidden = true; });
+  document.getElementById('btn-tut-restart').addEventListener('click', openTutorial);
+  document.getElementById('btn-tut-prev').addEventListener('click', () => {
+    if (tutCompletedScreen) {
+      tutorialModal.hidden = true;
+      openRulesModal();
+      return;
+    }
+    if (tutIdx > 0) {
+      tutIdx--;
+      tutStepDone = false;
+      renderTutorialStep();
+    }
+  });
   document.getElementById('btn-tut-next').addEventListener('click', () => {
-    if (tutIdx < TUTORIAL_STEPS.length - 1) { tutIdx++; renderTutorialStep(); }
-    else { tutorialModal.hidden = true; }
+    if (tutCompletedScreen) {
+      tutorialModal.hidden = true;
+      openSetupFor('offline');
+      return;
+    }
+    if (tutIdx < TUT_STEPS.length - 1) {
+      tutIdx++;
+      tutStepDone = false;
+      renderTutorialStep();
+    } else {
+      tutCompletedScreen = true;
+      try { localStorage.setItem('ashta_chamma_tutorial_done', '1'); } catch (_) {}
+      SoundFX.buy();
+      renderTutorialStep();
+    }
   });
 
   // Quick Emotes (English + Telugu presets)
@@ -3426,7 +3719,7 @@
   document.getElementById('btn-preview-cancel').addEventListener('click', () => { previewModal.hidden = true; });
   document.getElementById('btn-settings-rules').addEventListener('click', () => {
     settingsModal.hidden = true;
-    rulesModal.hidden = false;
+    openRulesModal();
   });
   document.getElementById('btn-settings-sound').addEventListener('click', (e) => {
     const isMuted = SoundFX.toggleMute();
@@ -3474,26 +3767,41 @@
     renderFriendsList();
   });
 
-  // Daily Bonus: resets automatically each calendar day (YYYY-MM-DD)!
+  // Daily Check-In (Home lobby body top-right + Store): resets each calendar day (YYYY-MM-DD)!
   function syncDailyBonusButton() {
-    const btn = document.getElementById('btn-claim-daily');
-    if (!btn || !currentUser) return;
+    const storeBtn = document.getElementById('btn-claim-daily');
+    const homeBtn = document.getElementById('btn-home-checkin');
+    const homeLabel = document.getElementById('checkin-btn-label');
+    if (!currentUser) return;
     const claimedToday = currentUser.dailyClaimDate === todayDateKey();
-    btn.textContent = claimedToday ? 'Claimed Today' : 'Claim';
-    btn.disabled = claimedToday;
+    if (storeBtn) {
+      storeBtn.textContent = claimedToday ? 'Claimed Today' : 'Claim';
+      storeBtn.disabled = claimedToday;
+    }
+    if (homeBtn) {
+      homeBtn.disabled = claimedToday;
+    }
+    if (homeLabel) {
+      homeLabel.textContent = claimedToday ? 'Checked In ✓' : 'Daily Check-In';
+    }
   }
 
-  document.getElementById('btn-claim-daily').addEventListener('click', () => {
+  function claimDailyBonus() {
     if (!currentUser) return;
     const today = todayDateKey();
     if (currentUser.dailyClaimDate === today) return;
     currentUser.coins = (Number(currentUser.coins) || 0) + 500;
     currentUser.dailyClaimDate = today;
     SoundFX.buy();
+    haptic([20, 20, 30]);
     saveUser();
     syncDailyBonusButton();
     syncLobbyUI();
-  });
+    showStoreToast('Daily Check-In claimed! +500 🪙 added.');
+  }
+
+  document.getElementById('btn-claim-daily').addEventListener('click', claimDailyBonus);
+  document.getElementById('btn-home-checkin').addEventListener('click', claimDailyBonus);
 
   document.querySelectorAll('[data-buy-coins]').forEach(btn => {
     btn.addEventListener('click', () => {
