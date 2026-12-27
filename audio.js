@@ -275,9 +275,13 @@ const SoundFX = (() => {
       if (next === currentTheme && musicTimer) return;
       currentTheme = next;
       musicStep = 0;
-      if (!musicMuted && ctx) {
+      if (!musicMuted) {
+        ensureContext();
         startMusicLoop();
       }
+    },
+    stopMusic: () => {
+      stopMusicLoop();
     },
     unlockMusic: () => {
       if (musicMuted && sfxMuted) return;

@@ -2581,10 +2581,38 @@
   });
 
   // ---- Screen Navigation & Auth / Lobby Wiring ----
+  function clearAllVisualEffects() {
+    const classes = [
+      'skin-board-xmas', 'skin-board-diwali', 'skin-board-halloween', 'skin-board-galaxy', 'skin-board-royal',
+      'skin-coins-xmas', 'skin-coins-diwali', 'skin-coins-halloween', 'skin-coins-galaxy', 'skin-coins-royal',
+      'skin-tokens-xmas', 'skin-tokens-diwali', 'skin-tokens-halloween', 'skin-tokens-galaxy'
+    ];
+    classes.forEach(c => document.body.classList.remove(c));
+    const snowEl = document.getElementById('snow-layer');
+    if (snowEl) {
+      snowEl.innerHTML = '';
+      snowEl.hidden = true;
+    }
+    ['lobby-event-scene', 'game-event-scene', 'lobby-event-decor-desktop', 'lobby-event-decor-mobile'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.innerHTML = '';
+        if (el.dataset && 'event' in el.dataset) el.dataset.event = 'classic';
+      }
+    });
+    SoundFX.stopMusic();
+  }
+
   function showScreen(name) {
     authScreen.hidden = name !== 'auth';
     lobbyScreen.hidden = name !== 'lobby';
     gameScreen.hidden = name !== 'game';
+    if (name === 'auth') {
+      clearAllVisualEffects();
+    } else if (currentUser && currentUser.signedIn !== false) {
+      SoundFX.setEventMusic(getActiveEventTheme());
+      SoundFX.unlockMusic();
+    }
   }
 
   function formatNumber(n) {
@@ -2601,8 +2629,8 @@
     if (typeof FriendsService !== 'undefined') FriendsService.ensureUserFriendId(user);
     if (typeof user.matches !== 'number' || !Number.isFinite(user.matches)) user.matches = 0;
     if (typeof user.wins !== 'number' || !Number.isFinite(user.wins)) user.wins = 0;
-    if (typeof user.coins !== 'number' || !Number.isFinite(user.coins)) user.coins = 10050;
-    if (typeof user.gems !== 'number' || !Number.isFinite(user.gems)) user.gems = 50;
+    if (typeof user.coins !== 'number' || !Number.isFinite(user.coins)) user.coins = 1000;
+    if (typeof user.gems !== 'number' || !Number.isFinite(user.gems)) user.gems = 20;
     if (typeof user.signedIn !== 'boolean') user.signedIn = true;
     if (!Array.isArray(user.presets)) user.presets = [null, null];
     if (!Array.isArray(user.history)) user.history = [];
@@ -3436,16 +3464,16 @@
       pwToggle.textContent = showing ? '👁' : '🙈';
     });
     function validatePasswordPolicy(pw) {
-      if (pw.length < 11) {
-        return { valid: false, reason: `Password must be at least 11 characters (${pw.length}/11).` };
+      const missing = [];
+      if (pw.length < 11) missing.push(`min 11 chars (${pw.length}/11)`);
+      if (!/[A-Z]/.test(pw)) missing.push('1 uppercase letter');
+      if (!/[a-z]/.test(pw)) missing.push('1 lowercase letter');
+      if ((pw.match(/\d/g) || []).length < 2) missing.push('2 numbers');
+      if (!/[^A-Za-z0-9]/.test(pw)) missing.push('1 special character');
+      if (missing.length > 0) {
+        return { valid: false, passed: 5 - missing.length, reason: `Needs: ${missing.join(', ')}.` };
       }
-      if (/^\d+$/.test(pw)) {
-        return { valid: false, reason: 'Password cannot be made entirely of digits.' };
-      }
-      if (!/[a-zA-Z]/.test(pw)) {
-        return { valid: false, reason: 'Password must contain at least one letter.' };
-      }
-      return { valid: true, reason: pw.length >= 14 ? 'Strong passphrase!' : 'Valid password (11+ chars with letter).' };
+      return { valid: true, passed: 5, reason: pw.length >= 14 ? 'Strong password!' : 'Password meets all requirements!' };
     }
 
     function updatePasswordUI() {
@@ -3459,13 +3487,13 @@
       }
       const res = validatePasswordPolicy(pw);
       if (!res.valid) {
-        pwFill.style.width = pw.length < 11 ? `${Math.max(12, Math.round((pw.length / 11) * 55))}%` : '45%';
-        pwFill.style.background = '#ef4444';
+        pwFill.style.width = `${Math.max(15, Math.round((res.passed / 5) * 80))}%`;
+        pwFill.style.background = res.passed >= 3 ? '#f59e0b' : '#ef4444';
         pwText.textContent = res.reason;
-        pwText.style.color = '#fca5a5';
+        pwText.style.color = res.passed >= 3 ? '#fde68a' : '#fca5a5';
         if (submitBtn && authMode === 'signup') submitBtn.disabled = true;
       } else {
-        pwFill.style.width = pw.length >= 14 ? '100%' : '82%';
+        pwFill.style.width = '100%';
         pwFill.style.background = '#22c55e';
         pwText.textContent = res.reason;
         pwText.style.color = '#86efac';
@@ -3533,8 +3561,8 @@
       name: displayName,
       email,
       level: 1,
-      gems: 50,
-      coins: 10050,
+      gems: 20,
+      coins: 1000,
       matches: 0,
       wins: 0,
       signedIn: true,
@@ -3552,8 +3580,8 @@
       name: `Guest${Math.floor(100 + Math.random() * 899)}`,
       email: 'guest',
       level: 1,
-      gems: 50,
-      coins: 10050,
+      gems: 20,
+      coins: 1000,
       matches: 0,
       wins: 0,
       signedIn: true,
@@ -4913,9 +4941,11 @@
     showScreen('lobby');
   });
 
-  // Zero-latency click sound on pointerdown + unlock ambient event music immediately
+  // Zero-latency click sound on pointerdown + unlock ambient event music (never on Sign-In / Sign-Up screen)
   document.addEventListener('pointerdown', (e) => {
-    SoundFX.unlockMusic();
+    if (authScreen.hidden) {
+      SoundFX.unlockMusic();
+    }
     const clickable = e.target.closest('button, .auth-tab, .lk-nav-btn, .seg-btn, .queue-chip, .avatar-option, .lobby-dd-item');
     if (clickable && !clickable.disabled && !clickable.classList.contains('pod-roll-btn') && !clickable.classList.contains('piece')) {
       SoundFX.click();
@@ -4990,7 +5020,6 @@
   renderBaseArrows();
   renderSetupSeats();
   renderPlayerCards();
-  initSnowLayer();
 
   // Hide Online multiplayer entry points cleanly when ONLINE_MULTIPLAYER_ENABLED === false
   if (!ONLINE_MULTIPLAYER_ENABLED) {
