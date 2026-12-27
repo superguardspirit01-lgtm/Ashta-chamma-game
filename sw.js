@@ -1,9 +1,16 @@
 // Versioned Service Worker for Ashta Chamma PWA (GitHub Pages compatible relative paths)
-const CACHE_NAME = 'ashta-chamma-v13';
+const CACHE_NAME = 'ashta-chamma-copper-v14';
 const APP_SHELL = [
   './',
   './index.html',
   './style.css',
+  './theme-core.css',
+  './design.css',
+  './fonts/manrope-400.woff2',
+  './fonts/manrope-600.woff2',
+  './fonts/manrope-800.woff2',
+  './fonts/unbounded-500.woff2',
+  './fonts/unbounded-700.woff2',
   './game.js',
   './audio.js',
   './friends-service.js',

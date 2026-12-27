@@ -1,0 +1,177 @@
+/* =====================================================================
+   DESIGN 1 — LACQUER & COPPER
+   Dark polished lacquer, copper inlay, chamfered (cut-corner) buttons,
+   squared panels. Event skins keep their own colours in this language.
+   ===================================================================== */
+
+@font-face { font-family: 'Unbounded'; src: url('fonts/unbounded-700.woff2') format('woff2'); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Unbounded'; src: url('fonts/unbounded-500.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Manrope'; src: url('fonts/manrope-400.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Manrope'; src: url('fonts/manrope-600.woff2') format('woff2'); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Manrope'; src: url('fonts/manrope-800.woff2') format('woff2'); font-weight: 800; font-style: normal; font-display: swap; }
+
+:root {
+  /* Seats (also written into game.js PLAYERS so the whole game agrees) */
+  --p0-color: #C8402F;
+  --p1-color: #3568B8;
+  --p2-color: #3F8A5A;
+  --p3-color: #D9A441;
+
+  /* Surfaces & type */
+  --ui-bg: #120E0B;
+  --ui-page: repeating-linear-gradient(45deg, rgba(214,146,96,.045) 0 2px, transparent 2px 18px),
+             radial-gradient(120% 80% at 50% -10%, #2C1F16 0%, #17110D 55%, #0C0907 100%);
+  --ui-deco: repeating-linear-gradient(90deg, rgba(214,146,96,.05) 0 1px, transparent 1px 22px);
+  --ui-deco-opacity: .9;
+  --ui-ink: #F7EBDC;
+  --ui-mute: #BBA58F;
+  --ui-font-d: 'Unbounded', 'Arial Black', sans-serif;
+  --ui-font-b: 'Manrope', 'Segoe UI', system-ui, sans-serif;
+  --ui-tracking: .06em;
+  --ui-h-transform: uppercase;
+  --ui-label-track: .14em;
+  --ui-label-transform: uppercase;
+  --ui-hero: #F3BE88;
+  --ui-hero-shadow: 0 2px 0 #3A2216, 0 0 22px rgba(214,146,96,.35);
+
+  --ui-accent: #D6925F;
+  --ui-accent-2: #F3BE88;
+  --ui-accent-ink: #1A110B;
+  --ui-accent-edge: #7A4A2A;
+  --ui-danger: #E0554A;
+  --ui-danger-ink: #FFB4AA;
+
+  --ui-panel: linear-gradient(180deg, #2A1F18, #1C1510);
+  --ui-panel-2: #1A130E;
+  --ui-line: #4D3324;
+  --ui-line-strong: #8A5A3A;
+  --ui-border-w: 1px;
+  --ui-r: 4px;
+  --ui-r-sm: 3px;
+  --ui-r-pill: 999px;
+  --ui-r-btn: 28px;
+  --ui-r-avatar: 4px;
+  --ui-r-seg: 999px;
+  --ui-r-pod: 24px;
+  --ui-shadow: 0 18px 40px rgba(0,0,0,.45), inset 0 0 0 1px rgba(243,190,136,.06);
+  --ui-glass: none;
+  --ui-chip: #241A14;
+  --ui-chip-shadow: inset 0 1px 0 rgba(243,190,136,.12);
+  --ui-bar: linear-gradient(180deg, #2A1E16, #181110);
+  --ui-bar-shadow: 0 10px 26px rgba(0,0,0,.5), inset 0 -1px 0 rgba(243,190,136,.12);
+
+  /* Buttons: gilt copper, rounded rectangle ends */
+  --ui-btn-bg: linear-gradient(180deg, #F3BE88 0%, #D6925F 58%, #B0693A 100%);
+  --ui-btn-ink: #1F130C;
+  --ui-btn-edge: #5E3519;
+  --ui-btn-shadow: inset 0 1px 0 rgba(255,240,220,.55);
+  --ui-btn-clip: none;
+  --ui-btn-track: .12em;
+  --ui-btn-transform: uppercase;
+  --ui-btn-text-shadow: 0 1px 0 rgba(255,240,220,.4);
+  --ui-ghost-bg: linear-gradient(180deg, #2B2019, #1A130E);
+  --ui-ghost-shadow: inset 0 1px 0 rgba(243,190,136,.12);
+  --ui-hover: brightness(1.08) saturate(1.05);
+  --ui-field: #130E0A;
+  --ui-focus-ring: rgba(214,146,96,.28);
+  --ui-seg-bg: #140F0B;
+  --ui-seg-active-shadow: inset 0 1px 0 rgba(255,240,220,.45);
+
+  --ui-mode-bg: linear-gradient(160deg, #3A2619, #1E150F);
+  --ui-mode-bg-2: linear-gradient(160deg, #2A2A33, #15141B);
+  --ui-mode-edge-w: 2px;
+  --ui-mode-shadow: 0 16px 34px rgba(0,0,0,.5), inset 0 0 0 1px rgba(243,190,136,.12);
+  --ui-ring-bg: radial-gradient(circle at 35% 30%, #3A2619, #140E0A);
+  --ui-ring-shadow: inset 0 0 14px rgba(0,0,0,.6);
+  --ui-nav-glow: drop-shadow(0 0 6px rgba(214,146,96,.7));
+  --ui-nav-active-bg: rgba(214,146,96,.12);
+  --ui-bundle-glow: 0 0 0 1px rgba(214,146,96,.35), 0 10px 26px rgba(214,146,96,.18);
+  --ui-toast: #241A14;
+  --ui-icon-shadow: drop-shadow(0 2px 4px rgba(0,0,0,.5));
+  --ui-dot-ring: 0 0 0 2px rgba(243,190,136,.35);
+  --ui-value-shadow: 0 0 14px rgba(214,146,96,.4);
+  --ui-scrim: rgba(10,6,4,.72);
+  --ui-scrim-blur: blur(4px);
+  --ui-track: #120D09;
+  --ui-trophy-glow: drop-shadow(0 0 16px rgba(243,190,136,.6));
+  --ui-fx: #F3BE88;
+  --ui-r-avatar: 4px;
+
+  /* Roll pods & pieces */
+  --pod-shadow: 0 6px 14px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,240,220,.35);
+  --piece-bg: none;
+  --piece-edge-w: 2px;
+  --piece-edge: #2A1810;
+  --piece-parent-edge: #F3BE88;
+  --piece-shadow: 0 3px 6px rgba(0,0,0,.55);
+  --piece-ink: #FFF6EA;
+  --piece-glyph-shadow: 0 1px 2px rgba(0,0,0,.6);
+
+  /* Board (wooden lacquer frame, cream cells, copper lines) */
+  --b-frame: linear-gradient(180deg, #4A2C1A, #2E1A10);
+  --b-frame-edge-w: 3px;
+  --b-frame-edge: #B98152;
+  --b-frame-r: 6px;
+  --b-frame-shadow: 0 16px 34px rgba(0,0,0,.55), inset 0 0 0 1px rgba(243,190,136,.2);
+  --b-cell: #EADBC4;
+  --b-cell-alt: #D9C3A4;
+  --b-line: #B49370;
+  --b-r: 3px;
+  --b-cell-shadow: inset 0 0 0 1px rgba(255,255,255,.25), inset 0 -3px 0 rgba(0,0,0,.08);
+  --b-cell-ink: #3A2216;
+  --b-safe: #E9CE9A;
+  --b-start-mix: 26%;
+  --b-goal: linear-gradient(145deg, #F5D58A, #D6925F);
+  --b-goal-ink: #3A2216;
+  --b-goal-glow: inset 0 0 0 2px #B0693A, 0 0 18px rgba(243,190,136,.55);
+  --b-tag: #5E3519;
+  --b-tag-shadow: none;
+  --b-x-line: rgba(122,42,30,.55);
+  --b-x-line-goal: rgba(94,53,25,.6);
+
+  /* Tokens (black & white faces) */
+  --t-w: linear-gradient(160deg, #FFF8EC, #E9D9BE);
+  --t-w-ink: #3A2216;
+  --t-b: linear-gradient(160deg, #3B2418, #1A0F09);
+  --t-b-ink: #F3BE88;
+  --t-rim: #B98152;
+  --t-shadow: 0 3px 6px rgba(0,0,0,.45);
+}
+
+/* ---------- Event skins: board / coins (pieces) / tokens ---------- */
+
+/* Christmas — Pine & Cranberry */
+body.skin-board-xmas { --b-frame: linear-gradient(180deg, #17402A, #0C2418); --b-frame-edge: #C8A24E; --b-cell: #EFE6D2; --b-cell-alt: #DCE7D6; --b-line: #A9B89E; --b-safe: #E8D9B0; --b-goal: linear-gradient(145deg, #F4D98A, #C8A24E); --b-goal-ink: #173A26; --b-x-line: rgba(142,31,43,.6); --b-tag: #173A26; }
+body.skin-coins-xmas { --piece-edge: #C8A24E; --piece-parent-edge: #FFF4CF; --piece-ink: #FFFFFF; }
+body.skin-tokens-xmas { --t-w: #F7F3E6; --t-w-ink: #8E1F2B; --t-b: linear-gradient(160deg, #235A3B, #0F2A1C); --t-b-ink: #E9C46A; --t-rim: #C8A24E; }
+
+/* Diwali — Marigold Lacquer */
+body.skin-board-diwali { --b-frame: linear-gradient(180deg, #4A2366, #2B1340); --b-frame-edge: #F3B73A; --b-cell: #F6E3B5; --b-cell-alt: #EAD08F; --b-line: #C99A4A; --b-safe: #F0C86A; --b-goal: linear-gradient(145deg, #FFE08A, #F3B73A); --b-goal-ink: #3B1B52; --b-x-line: rgba(179,58,30,.55); --b-tag: #3B1B52; }
+body.skin-coins-diwali { --piece-edge: #FFF3C4; --piece-parent-edge: #FFE08A; --piece-ink: #FFFBEA; }
+body.skin-tokens-diwali { --t-w: #FFF6D8; --t-w-ink: #4B1F66; --t-b: linear-gradient(160deg, #6A2E92, #3B1B52); --t-b-ink: #FFD36B; --t-rim: #F3B73A; }
+
+/* Halloween — Ember Crypt */
+body.skin-board-halloween { --b-frame: linear-gradient(180deg, #1F1216, #0F0A0C); --b-frame-edge: #E0681E; --b-cell: #2B1C20; --b-cell-alt: #33212A; --b-line: #5A3A2A; --b-safe: #3D2320; --b-goal: linear-gradient(145deg, #A6E8A6, #4FB36A); --b-goal-ink: #112016; --b-x-line: rgba(224,104,30,.7); --b-tag: #FFB15C; }
+body.skin-coins-halloween { --piece-edge: #FF7A1F; --piece-parent-edge: #FFB15C; --piece-ink: #FFF2DF; }
+body.skin-tokens-halloween { --t-w: linear-gradient(160deg, #FFC37A, #E0681E); --t-w-ink: #1B0F12; --t-b: linear-gradient(160deg, #2A1A16, #0F0A0C); --t-b-ink: #FFB15C; --t-rim: #E0681E; }
+
+/* Galaxy — Nebula Copper */
+body.skin-board-galaxy { --b-frame: linear-gradient(180deg, #14183A, #080A1E); --b-frame-edge: #6CE3FF; --b-cell: #1A2046; --b-cell-alt: #222A58; --b-line: #34407A; --b-safe: #2A2F66; --b-goal: linear-gradient(145deg, #A08BFF, #6A3FE0); --b-goal-ink: #F4F0FF; --b-x-line: rgba(110,227,255,.7); --b-tag: #7EEAFF; --b-cell-ink: #DDEBFF; }
+body.skin-coins-galaxy { --piece-edge: #6CE3FF; --piece-parent-edge: #A9F0FF; --piece-ink: #EAFBFF; }
+body.skin-tokens-galaxy { --t-w: linear-gradient(160deg, #E6FBFF, #7EEAFF); --t-w-ink: #1B1F4A; --t-b: linear-gradient(160deg, #3A2A8A, #1B1247); --t-b-ink: #A9F0FF; --t-rim: #6CE3FF; }
+
+/* Royal — Emerald Gilt */
+body.skin-board-royal { --b-frame: linear-gradient(180deg, #145A43, #0B3327); --b-frame-edge: #E9C15A; --b-cell: #E7EADB; --b-cell-alt: #D2DCC4; --b-line: #97A98A; --b-safe: #CFE0C4; --b-goal: linear-gradient(145deg, #C23A55, #A8233B); --b-goal-ink: #FFE9B0; --b-x-line: rgba(19,92,67,.6); --b-tag: #0B3327; }
+body.skin-coins-royal { --piece-edge: #E9C15A; --piece-parent-edge: #FFE9B0; --piece-ink: #FFF6E0; }
+body.skin-tokens-royal { --t-w: #F6F0D8; --t-w-ink: #0E4E39; --t-b: linear-gradient(160deg, #1B6B4E, #0E4E39); --t-b-ink: #F6E2A0; --t-rim: #E9C15A; }
+
+/* Royal Palace home page: plum velvet instead of emerald, so it no longer reads as Christmas green */
+body.skin-board-royal .lobby-screen {
+  background: radial-gradient(circle at 50% 20%, #6D28D9 0%, #4C1D95 52%, #1E0B3F 100%);
+}
+
+/* Royal Palace home: the event scene is an SVG sky, so its gradient stops and ground are recoloured here (plum, not emerald) */
+body.skin-board-royal #lobby-event-scene stop[offset="0%"] { stop-color: #6D28D9; }
+body.skin-board-royal #lobby-event-scene stop[offset="52%"] { stop-color: #4C1D95; }
+body.skin-board-royal #lobby-event-scene stop[offset="100%"] { stop-color: #1E0B3F; }
+body.skin-board-royal #lobby-event-scene path { fill: #1E0B3F; }

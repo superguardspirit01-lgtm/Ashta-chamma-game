@@ -1,0 +1,368 @@
+/* =====================================================================
+   ASHTA CHAMMA — SHARED DESIGN CORE
+   This layer only sets colour, surface, edge, shadow, type and shape.
+   It never changes positions, sizes, spacing or stacking, so every menu,
+   button and board element stays exactly where the game put it.
+   Each design file (design-1/2/3.css) supplies the --ui-* / --b-* / --c-* /
+   --t-* tokens and its event skin palettes.
+   ===================================================================== */
+
+/* ---------- Page & screens ---------- */
+html { background: var(--ui-bg); }
+body { background: var(--ui-page) !important; color: var(--ui-ink); font-family: var(--ui-font-b); }
+body .auth-screen,
+body .lobby-screen { background: transparent; }
+/* Tutorial is a full cover: paint an opaque ground so the lobby behind it never shows through */
+body .tutorial-screen { background: var(--ui-page); }
+body .auth-bg-pattern,
+body .lobby-bg-pattern { background-image: var(--ui-deco, none); opacity: var(--ui-deco-opacity, 1); }
+
+/* ---------- Typography ---------- */
+body h1, body h2, body h3,
+body .brand h1, body .lk-username, body .stat-box strong,
+body .modal-header h2, body .win-card h2, body .exit-confirm-card h2 {
+  font-family: var(--ui-font-d);
+  letter-spacing: var(--ui-tracking);
+  text-transform: var(--ui-h-transform);
+  color: var(--ui-ink);
+}
+body .auth-card h1, body .hero-title-wrap h1,
+body .lobby-title-stack h2, body .brand h1 {
+  color: var(--ui-hero);
+  text-shadow: var(--ui-hero-shadow);
+}
+body .field-label, body .store-section-label, body .friends-section-label,
+body .roller-header span, body .roll-queue-header span, body .roll-label,
+body .modal-header p, body .lobby-tagline, body .mode-note, body .fid-note,
+body .field-hint, body .subtitle, body .move-hint, body .xp-text, body .mode-sub {
+  color: var(--ui-mute);
+}
+body .field-label, body .store-section-label, body .friends-section-label,
+body .roller-header span:first-child {
+  font-family: var(--ui-font-d);
+  letter-spacing: var(--ui-label-track);
+  text-transform: var(--ui-label-transform);
+  color: var(--ui-accent);
+}
+
+/* ---------- Panels, cards and surfaces ---------- */
+body :is(.panel-card-lk, .store-item, .player-card, .roller-panel, .stat-box,
+         .setting-row, .rule-acc, .mail-item, .seat-row, .lk-mode-card,
+         .modal-card, .auth-card, .win-card, .lk-dialog-card, .checkin-card,
+         .reactions-sheet, .exit-confirm-card, .lobby-dropdown, .top-bar,
+         .room-code-bar, .my-friend-id-bar, .profile-friend-id-row, .add-friend-row,
+         .missions-list > *, .leave-players-grid > *, .achievements-list > *) {
+  background: var(--ui-panel);
+  color: var(--ui-ink);
+  border: var(--ui-border-w) solid var(--ui-line);
+  border-radius: var(--ui-r);
+  box-shadow: var(--ui-shadow);
+  -webkit-backdrop-filter: var(--ui-glass);
+  backdrop-filter: var(--ui-glass);
+}
+body .lk-profile-chip, body .lk-currency-pill, body .turn-banner,
+body .count-pill, body .mini-badge, body .title-badge, body .skin-badge,
+body .lk-level-badge, body .roll-badge, body .online-pill {
+  background: var(--ui-chip);
+  color: var(--ui-ink);
+  border: var(--ui-border-w) solid var(--ui-line-strong);
+  border-radius: var(--ui-r-pill);
+  box-shadow: var(--ui-chip-shadow);
+}
+body .roll-badge, body .title-badge, body .lk-level-badge {
+  background: var(--ui-accent);
+  color: var(--ui-accent-ink);
+  border-color: var(--ui-accent-edge);
+}
+body .lk-topbar, body .lk-bottom-nav {
+  background: var(--ui-bar);
+  border-color: var(--ui-line);
+  box-shadow: var(--ui-bar-shadow);
+  -webkit-backdrop-filter: var(--ui-glass);
+  backdrop-filter: var(--ui-glass);
+}
+body .lk-notif-dot { background: var(--ui-danger); color: #fff; border-color: var(--ui-bar); }
+body .cur-plus { background: var(--ui-accent); color: var(--ui-accent-ink); }
+
+/* ---------- Buttons ---------- */
+body :is(.lk-btn-gold, .btn-primary-lg, .lk-dialog-btn-gold, .btn-primary-sm,
+         .lk-btn-gold-sm, .lk-btn-gold-xl, .auth-form .lk-btn-gold) {
+  background: var(--ui-btn-bg);
+  color: var(--ui-btn-ink);
+  border: var(--ui-border-w) solid var(--ui-btn-edge);
+  border-radius: var(--ui-r-btn);
+  box-shadow: var(--ui-btn-shadow);
+  clip-path: var(--ui-btn-clip);
+  font-family: var(--ui-font-d);
+  letter-spacing: var(--ui-btn-track);
+  text-transform: var(--ui-btn-transform);
+  text-shadow: var(--ui-btn-text-shadow);
+}
+body :is(.lk-btn-outline, .lk-btn-outline-sm, .btn-icon, .lk-dialog-btn-blue,
+         .lk-dialog-btn-red, .lk-top-icon, .home-corner-btn, .lk-pill-action,
+         .btn-close, .lk-btn-danger-sm, .btn-player-exit, .pc-btn-ghost, .pw-toggle-btn) {
+  background: var(--ui-ghost-bg);
+  color: var(--ui-ink);
+  border: var(--ui-border-w) solid var(--ui-line-strong);
+  border-radius: var(--ui-r-btn);
+  box-shadow: var(--ui-ghost-shadow);
+  clip-path: var(--ui-btn-clip);
+  font-family: var(--ui-font-b);
+  font-weight: 700;
+}
+body .lk-dialog-btn-red, body .lk-btn-danger-sm, body .btn-player-exit {
+  color: var(--ui-danger-ink);
+  border-color: var(--ui-danger);
+}
+body .lk-dialog-btn-blue, body .lk-btn-outline-sm.active { color: var(--ui-accent-2); }
+body button:hover:not(:disabled) { filter: var(--ui-hover); }
+body button:disabled { opacity: .55; }
+body button:focus-visible, body input:focus-visible, body select:focus-visible {
+  outline: 2px solid var(--ui-accent-2);
+  outline-offset: 2px;
+}
+
+/* ---------- Fields ---------- */
+body :is(input, select, textarea):not([type="checkbox"]):not([type="range"]) {
+  background: var(--ui-field);
+  color: var(--ui-ink);
+  border: var(--ui-border-w) solid var(--ui-line);
+  border-radius: var(--ui-r-sm);
+  font-family: var(--ui-font-b);
+}
+body input::placeholder { color: var(--ui-mute); opacity: .9; }
+body input:focus, body select:focus { border-color: var(--ui-accent); box-shadow: 0 0 0 3px var(--ui-focus-ring); }
+
+/* ---------- Segmented controls & tabs ---------- */
+body :is(.segmented, .segmented-3, .player-count-row, .skin-filter-tabs,
+         .reactions-tabs, .auth-tabs) {
+  background: var(--ui-seg-bg);
+  border: var(--ui-border-w) solid var(--ui-line);
+  border-radius: var(--ui-r-seg);
+}
+body :is(.seg-btn, .pc-btn, .rx-tab, .auth-tab, .skin-filter-btn) {
+  background: transparent;
+  color: var(--ui-mute);
+  border-radius: var(--ui-r-sm);
+  font-family: var(--ui-font-b);
+  font-weight: 700;
+}
+body :is(.seg-btn, .pc-btn, .rx-tab, .auth-tab, .skin-filter-btn).active {
+  background: var(--ui-accent);
+  color: var(--ui-accent-ink);
+  box-shadow: var(--ui-seg-active-shadow);
+}
+body .auth-tab.active { background: transparent; color: var(--ui-accent); box-shadow: none; border-bottom: 2px solid var(--ui-accent); }
+
+/* ---------- Lobby: top bar, profile, currency ---------- */
+body .lk-avatar-wrap .lk-avatar { border-radius: var(--ui-r-avatar); }
+body .lk-profile-chip { padding: 0; background: transparent; border: 0; box-shadow: none; }
+body .lk-profile-chip > .lk-username { color: var(--ui-ink); }
+body .lk-currency-pill b { color: var(--ui-ink); }
+body .lk-top-icon { border-radius: var(--ui-r-btn); }
+
+/* ---------- Lobby: home ---------- */
+body .lk-mode-card {
+  background: var(--ui-mode-bg);
+  border: var(--ui-mode-edge-w) solid var(--ui-accent);
+  box-shadow: var(--ui-mode-shadow);
+}
+body .lk-mode-card.online { border-color: var(--ui-accent-2); background: var(--ui-mode-bg-2); }
+body .lk-mode-card h3 { font-family: var(--ui-font-d); color: var(--ui-ink); letter-spacing: var(--ui-tracking); }
+body .lk-mode-card p, body .lk-mode-card .mode-sub { color: var(--ui-mute); }
+body .mode-icon-ring { background: var(--ui-ring-bg); border: 2px solid var(--ui-accent); border-radius: var(--ui-r-avatar); box-shadow: var(--ui-ring-shadow); }
+body .home-corner-btn.checkin-btn { background: var(--ui-accent); color: var(--ui-accent-ink); border-color: var(--ui-accent-edge); }
+body .home-corner-btn.rules-btn { background: var(--ui-ghost-bg); color: var(--ui-ink); }
+body .lk-pill-action { background: var(--ui-chip); color: var(--ui-ink); border-radius: var(--ui-r-pill); }
+
+/* ---------- Bottom navigation ---------- */
+body .lk-nav-btn { color: var(--ui-mute); font-family: var(--ui-font-d); letter-spacing: var(--ui-label-track); text-transform: var(--ui-label-transform); }
+body .lk-nav-btn.active { color: var(--ui-accent); }
+body .lk-nav-btn.active .nav-ico { filter: var(--ui-nav-glow); }
+body .lk-nav-btn.active { background: var(--ui-nav-active-bg); border-radius: var(--ui-r-btn); }
+
+/* ---------- Friends & store ---------- */
+body .friends-list > li, body .friends-list > *, body .store-item .store-ico { border-radius: var(--ui-r-sm); }
+body .friends-list > li { background: var(--ui-panel-2); border: var(--ui-border-w) solid var(--ui-line); color: var(--ui-ink); }
+body .store-item.event-bundle, body .store-item.event-bundle * { border-color: var(--ui-accent); }
+body .store-item.event-bundle { box-shadow: var(--ui-bundle-glow); }
+body .bundle-savings { color: var(--ui-accent); }
+body .store-match-count, body .store-note { color: var(--ui-accent); }
+body .store-status-msg, body .friends-offline-banner { background: var(--ui-chip); color: var(--ui-ink); border: var(--ui-border-w) solid var(--ui-line-strong); border-radius: var(--ui-r-sm); }
+body .store-empty-state { color: var(--ui-mute); }
+body .store-ctrl, body .store-search { border-radius: var(--ui-r-sm); }
+body .fp-id-tag, body .fid-label, body .room-label { color: var(--ui-accent-2); }
+
+/* ---------- Game header ---------- */
+body .top-bar { background: var(--ui-bar); border: var(--ui-border-w) solid var(--ui-line); border-radius: var(--ui-r); box-shadow: var(--ui-bar-shadow); }
+body .lobby-dropdown { background: var(--ui-panel); border-color: var(--ui-line-strong); }
+body .lobby-dd-item { color: var(--ui-ink); }
+body .lobby-dd-item:hover { background: var(--ui-chip); }
+body .dd-ico { border-radius: var(--ui-r-sm); }
+body .brand-board-icon { border-radius: var(--ui-r-sm); filter: var(--ui-icon-shadow); }
+
+/* ---------- Game layout: turn banner, roller, tokens ---------- */
+body .turn-banner { color: var(--ui-ink); font-family: var(--ui-name-font); letter-spacing: var(--ui-name-track); }
+body .turn-dot { box-shadow: var(--ui-dot-ring); }
+body .roll-value { font-family: var(--ui-font-d); color: var(--ui-accent); text-shadow: var(--ui-value-shadow); }
+body .roll-label { color: var(--ui-mute); }
+body .count-pill { color: var(--ui-ink); }
+body .roll-queue-wrap, body .move-hint { background: var(--ui-panel-2); border: var(--ui-border-w) solid var(--ui-line); border-radius: var(--ui-r-sm); }
+body .roll-queue > * { border-radius: var(--ui-r-pill); border: var(--ui-border-w) solid var(--ui-line-strong); }
+body .toast { background: var(--ui-toast); color: var(--ui-ink); border: var(--ui-border-w) solid var(--ui-line-strong); border-radius: var(--ui-r-pill); box-shadow: var(--ui-shadow); }
+body .tokens-tray .token-face { box-shadow: var(--t-shadow); }
+body #tokens-tray .token .token-face.face-white,
+body .thrown-token.is-white { background: var(--t-w); color: var(--t-w-ink); border-color: var(--t-rim); }
+body #tokens-tray .token .token-face.face-black,
+body .thrown-token.is-black { background: var(--t-b); color: var(--t-b-ink); border-color: var(--t-rim); }
+body .game-log li, body .modal-log-list li { border-bottom: 1px solid var(--ui-line); }
+
+/* ---------- Board frame, cells, X boxes (ids beat the event skin rules) ---------- */
+body .game-layout .board-frame {
+  background: var(--b-frame);
+  border: var(--b-frame-edge-w) solid var(--b-frame-edge);
+  border-radius: var(--b-frame-r);
+  box-shadow: var(--b-frame-shadow);
+}
+body #board .cell {
+  background: var(--b-cell);
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-r);
+  box-shadow: var(--b-cell-shadow);
+  color: var(--b-cell-ink);
+}
+body #board .cell.alt { background: var(--b-cell-alt); }
+body #board .cell.safe { background: var(--b-safe); }
+body #board .cell.start-0 { background: color-mix(in srgb, var(--p0-color) var(--b-start-mix), var(--b-safe)); }
+body #board .cell.start-1 { background: color-mix(in srgb, var(--p1-color) var(--b-start-mix), var(--b-safe)); }
+body #board .cell.start-2 { background: color-mix(in srgb, var(--p2-color) var(--b-start-mix), var(--b-safe)); }
+body #board .cell.start-3 { background: color-mix(in srgb, var(--p3-color) var(--b-start-mix), var(--b-safe)); }
+body #board .cell.goal {
+  background: var(--b-goal);
+  color: var(--b-goal-ink);
+  box-shadow: var(--b-goal-glow);
+}
+body #board .cell .cell-tag {
+  font-family: var(--ui-font-d);
+  color: var(--b-tag);
+  letter-spacing: var(--ui-label-track);
+  text-shadow: var(--b-tag-shadow);
+}
+body #board .cell.goal .cell-tag { color: var(--b-goal-ink); }
+body #board .cell.safe::before, body #board .cell.safe::after { background: var(--b-x-line); }
+body #board .cell.goal::before, body #board .cell.goal::after { background: var(--b-x-line-goal); }
+
+/* ---------- Pieces (parent ★ and child numbers) ---------- */
+body #pieces-layer .piece {
+  background: var(--piece-bg);
+  border: var(--piece-edge-w) solid var(--piece-edge);
+  box-shadow: var(--piece-shadow);
+  color: var(--piece-ink);
+}
+body #pieces-layer .piece.p0 { --pc: var(--p0-color); }
+body #pieces-layer .piece.p1 { --pc: var(--p1-color); }
+body #pieces-layer .piece.p2 { --pc: var(--p2-color); }
+body #pieces-layer .piece.p3 { --pc: var(--p3-color); }
+body #pieces-layer .piece.p0, body #pieces-layer .piece.p1,
+body #pieces-layer .piece.p2, body #pieces-layer .piece.p3 {
+  background: radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--pc) var(--piece-hi, 78%), #ffffff) 0%, var(--pc) 52%, color-mix(in srgb, var(--pc) 58%, #000000) 100%);
+}
+body #pieces-layer .piece.parent { border-color: var(--piece-parent-edge); }
+body #pieces-layer .piece-glyph, body #pieces-layer .piece::after { color: var(--piece-ink); font-family: var(--ui-font-d); text-shadow: var(--piece-glyph-shadow); }
+body #pieces-layer .piece-badge { background: var(--pc, #888); border-color: var(--piece-edge); color: var(--piece-ink); }
+
+/* ---------- Roll pods (the corner roll buttons) ---------- */
+body .roll-pod .pod-roll-btn {
+  background: linear-gradient(145deg, var(--pod-color, #888), color-mix(in srgb, var(--pod-color, #888) 45%, #000));
+  color: var(--ui-btn-ink);
+  border: var(--ui-border-w) solid var(--ui-btn-edge);
+  border-radius: var(--ui-r-pod);
+  box-shadow: var(--pod-shadow);
+  clip-path: var(--ui-btn-clip);
+}
+body .roll-pod.active-turn .pod-roll-btn { box-shadow: 0 0 0 3px color-mix(in srgb, var(--pod-color, #888) 45%, transparent), var(--pod-shadow); }
+body .pod-slot .pod-wait-tag { background: var(--ui-chip); color: var(--ui-ink); border-radius: var(--ui-r-pill); }
+body .pod-mini-token { border-radius: 50%; }
+
+/* ---------- Player cards ---------- */
+body .player-card { --card-ink: var(--ui-ink); }
+body .player-card.active { border-color: var(--card-color, var(--ui-accent)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--card-color, #888) 45%, transparent), var(--ui-shadow); }
+body .pc-name, body .pc-role { color: var(--ui-ink); font-family: var(--ui-name-font); letter-spacing: var(--ui-name-track); }
+body .pc-swatch { border-radius: 50%; box-shadow: var(--ui-dot-ring); }
+body .team-summary, body .team-bar-row { border-radius: var(--ui-r-sm); }
+body .team-circle-badge, body .vs-orb { border-radius: 50%; box-shadow: var(--ui-dot-ring); }
+
+/* ---------- Modals ---------- */
+body .modal-backdrop, body .reactions-backdrop {
+  background: var(--ui-scrim);
+  -webkit-backdrop-filter: var(--ui-scrim-blur);
+  backdrop-filter: var(--ui-scrim-blur);
+}
+body .btn-close { color: var(--ui-ink); }
+body .modal-header { border-bottom: 1px solid var(--ui-line); }
+body .seat-name-input, body .seat-piece-select, body .seat-select { background: var(--ui-field); color: var(--ui-ink); }
+body .room-code-bar strong, body #online-room-code { color: var(--ui-accent); font-family: var(--ui-font-d); }
+body .profile-avatar-lg { background: var(--ui-ring-bg); border: 2px solid var(--ui-accent); border-radius: var(--ui-r-avatar); box-shadow: var(--ui-ring-shadow); }
+body .stat-box { background: var(--ui-panel-2); }
+body .stat-box strong { color: var(--ui-accent); }
+body .stat-box span { color: var(--ui-mute); }
+body .progress-track { background: var(--ui-track); border: 1px solid var(--ui-line); border-radius: var(--ui-r-pill); }
+body .progress-fill, body .xp-fill { background: linear-gradient(90deg, var(--ui-accent), var(--ui-accent-2)); border-radius: var(--ui-r-pill); }
+body .history-list li { background: var(--ui-panel-2); border: var(--ui-border-w) solid var(--ui-line); border-radius: var(--ui-r-sm); color: var(--ui-ink); }
+body .avatar-picker button { border-radius: var(--ui-r-avatar); }
+body .rules-body .rule-acc summary { font-family: var(--ui-font-d); color: var(--ui-ink); letter-spacing: var(--ui-label-track); }
+body .rules-body .rule-acc[open] summary { color: var(--ui-accent); }
+body .token-rules-table .tr-row { border-bottom: 1px solid var(--ui-line); }
+body .win-card .trophy { filter: var(--ui-trophy-glow); }
+body .checkin-days-grid > * { background: var(--ui-panel-2); border: var(--ui-border-w) solid var(--ui-line); border-radius: var(--ui-r-sm); color: var(--ui-ink); }
+body .checkin-days-grid > .claimed, body .checkin-days-grid > .today { border-color: var(--ui-accent); }
+body .reactions-grid > * { background: var(--ui-panel-2); border: var(--ui-border-w) solid var(--ui-line); border-radius: var(--ui-r-sm); }
+body .preview-mini-board { border-radius: var(--b-frame-r); }
+body .missions-list > * { color: var(--ui-ink); }
+body .exit-icon-badge { background: var(--ui-ring-bg); border: 2px solid var(--ui-accent); border-radius: var(--ui-r-avatar); }
+
+/* ---------- Tutorial (full-screen lesson) ---------- */
+body .tut-fs-topbar, body .tut-fs-panel, body .tut-fs-footer {
+  background: var(--ui-panel);
+  border: var(--ui-border-w) solid var(--ui-line);
+  border-radius: var(--ui-r);
+  color: var(--ui-ink);
+}
+body .tut-fs-counter { color: var(--ui-accent); font-family: var(--ui-font-d); }
+body .tut-fs-title-wrap h2 { color: var(--ui-ink); }
+body .tut-fs-text { color: var(--ui-ink); }
+body .tut-fs-dots span { background: var(--ui-line-strong); }
+body .tut-fs-dots span.active { background: var(--ui-accent); }
+body .tut-fs-board .cell, body .tut-fs-board .cell.alt { background: var(--b-cell); border: 1px solid var(--b-line); border-radius: var(--b-r); }
+body .tut-fs-board .cell.alt { background: var(--b-cell-alt); }
+body .tut-fs-board .cell.safe { background: var(--b-safe); }
+body .tut-fs-board { background: var(--b-frame); border: var(--b-frame-edge-w) solid var(--b-frame-edge); border-radius: var(--b-frame-r); }
+
+/* ---------- Events: snow & decor pick up the design's accent ---------- */
+body .snow-layer .twinkle, body .snow-layer span { color: var(--ui-fx); }
+body .event-decor-emoji { filter: var(--ui-icon-shadow); }
+
+/* ---------- Late corrections (shared) ---------- */
+:root { --ui-name-font: var(--ui-font-b); --ui-name-track: .01em; --ui-ghost-clip: none; }
+body :is(.lk-btn-outline, .lk-btn-outline-sm, .btn-icon, .lk-dialog-btn-blue,
+         .lk-dialog-btn-red, .lk-top-icon, .home-corner-btn, .lk-pill-action,
+         .btn-close, .lk-btn-danger-sm, .btn-player-exit, .pc-btn-ghost, .pw-toggle-btn) {
+  clip-path: var(--ui-ghost-clip);
+}
+
+/* ---------- Fullscreen tutorial board & bar (colour only) ---------- */
+body .tut-fs-topbar { background: var(--ui-bar); border-bottom: 2px solid var(--ui-line-strong); box-shadow: var(--ui-bar-shadow); }
+body .tut-fs-title-wrap h2 { color: var(--ui-hero); }
+body .tut-fs-counter { background: var(--ui-btn-bg); color: var(--ui-btn-ink); }
+body .tut-fs-board { background: var(--b-frame); border-color: var(--b-frame-edge); border-radius: var(--b-frame-r); box-shadow: var(--b-frame-shadow); }
+body .tut-fs-board .tut-fs-cell { background: var(--b-cell); border-color: var(--b-line); color: var(--b-cell-ink); border-radius: var(--b-r); }
+body .tut-fs-board .tut-fs-cell.alt { background: var(--b-cell-alt); }
+body .tut-fs-board .tut-fs-cell.safe { background: var(--b-safe); }
+body .tut-fs-board .tut-fs-cell.safe::before,
+body .tut-fs-board .tut-fs-cell.safe::after { background: var(--b-x-line); }
+body .tut-fs-board .tut-fs-cell.goal { background: var(--b-goal); color: var(--b-goal-ink); }
+
+/* ---------- Game top bar: title stays on one line (text only; bar height and buttons do not move) ---------- */
+body .top-bar div:has(> h1) { min-width: 0; }
+body .top-bar h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body .top-bar .subtitle { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
