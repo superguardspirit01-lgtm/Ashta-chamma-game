@@ -3704,15 +3704,7 @@
     syncLobbyUI();
   });
 
-  // Store filter, sort, search & clear handlers
-  document.getElementById('store-event-filter').addEventListener('change', (e) => {
-    storeEventFilter = e.target.value;
-    renderStoreSkins();
-  });
-  document.getElementById('store-owned-filter').addEventListener('change', (e) => {
-    storeOwnedFilter = e.target.value;
-    renderStoreSkins();
-  });
+  // Store sort, search & clear handlers
   document.getElementById('store-sort-select').addEventListener('change', (e) => {
     storeSortMode = e.target.value;
     renderStoreSkins();
@@ -3728,56 +3720,12 @@
     storeSortMode = 'default';
     storeSearchQuery = '';
     document.querySelectorAll('#skin-filter-tabs .skin-filter-btn').forEach(b => b.classList.toggle('active', b.dataset.skinFilter === 'board'));
-    document.getElementById('store-event-filter').value = 'all';
-    document.getElementById('store-owned-filter').value = 'all';
     document.getElementById('store-sort-select').value = 'default';
     document.getElementById('store-search-input').value = '';
     renderStoreSkins();
   });
 
-  // Saved Loadout Presets (owned items only) + Match Theme
-  [0, 1].forEach(idx => {
-    document.getElementById(`btn-preset-save-${idx + 1}`).addEventListener('click', () => {
-      if (!currentUser) return;
-      ensureUserDefaults(currentUser);
-      currentUser.presets[idx] = { ...currentUser.equipped };
-      saveUser();
-      syncLoadoutPresetButtons();
-      showStoreToast(`Saved current loadout to Preset ${idx + 1}!`);
-    });
-    document.getElementById(`btn-preset-load-${idx + 1}`).addEventListener('click', () => {
-      if (!currentUser || !currentUser.presets[idx]) return;
-      const preset = currentUser.presets[idx];
-      Object.keys(DEFAULT_EQUIPPED).forEach(cat => {
-        if (preset[cat] && currentUser.ownedSkins.includes(preset[cat])) {
-          currentUser.equipped[cat] = preset[cat];
-        }
-      });
-      SoundFX.buy();
-      saveUser();
-      syncLobbyUI();
-      showStoreToast(`Loaded Preset ${idx + 1}!`);
-    });
-  });
-
-  document.getElementById('btn-match-owned-theme').addEventListener('click', () => {
-    if (!currentUser) return;
-    const ev = getActiveEventTheme();
-    const pack = EVENT_PACKS[ev];
-    if (!pack) {
-      currentUser.equipped = { ...DEFAULT_EQUIPPED };
-    } else {
-      ['board', 'coins', 'tokens', 'drop'].forEach(cat => {
-        if (pack[cat] && currentUser.ownedSkins.includes(pack[cat])) {
-          currentUser.equipped[cat] = pack[cat];
-        }
-      });
-    }
-    SoundFX.buy();
-    saveUser();
-    syncLobbyUI();
-    showStoreToast(`Matched owned items for ${ev === 'classic' ? 'Classic' : ev.toUpperCase()} theme!`);
-  });
+  // (Saved Loadout Presets & Match Theme UI removed)
 
   document.getElementById('btn-lobby-settings').addEventListener('click', () => {
     syncLobbyUI();
