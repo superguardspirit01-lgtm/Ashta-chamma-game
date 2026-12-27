@@ -6869,3 +6869,143 @@ body.skin-board-xmas .lobby-screen {
 body.reduced-motion .lobby-event-decor .decor-slot {
   animation: none !important;
 }
+
+/* ================= BRANDED SPLASH SCREEN (COPPER LACQUER) ================= */
+.app-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(48px, env(safe-area-inset-top)) 24px max(34px, env(safe-area-inset-bottom));
+  background:
+    repeating-linear-gradient(45deg, rgba(214, 146, 96, 0.045) 0 2px, transparent 2px 18px),
+    radial-gradient(120% 80% at 50% 25%, #342116 0%, #17110D 56%, #0B0806 100%);
+  color: #F7EBDC;
+  transition: opacity 0.45s ease, transform 0.45s ease, visibility 0.45s ease;
+}
+
+.app-splash.splash-hide {
+  opacity: 0;
+  transform: scale(1.02);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.splash-center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.splash-icon-ring {
+  width: 132px;
+  height: 132px;
+  border-radius: 30px;
+  padding: 6px;
+  background: linear-gradient(145deg, rgba(243, 190, 136, 0.55), rgba(176, 105, 58, 0.2));
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 36px rgba(214, 146, 96, 0.32);
+  animation: splash-float 2.4s ease-in-out infinite;
+}
+
+.splash-icon {
+  width: 100%;
+  height: 100%;
+  border-radius: 24px;
+  display: block;
+}
+
+.splash-title {
+  margin: 8px 0 0;
+  font-family: 'Unbounded', 'Arial Black', sans-serif;
+  font-size: clamp(24px, 6.2vw, 38px);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #F3BE88;
+  text-shadow: 0 2px 0 #3A2216, 0 0 24px rgba(214, 146, 96, 0.42);
+}
+
+.splash-sub {
+  margin: 0;
+  font-family: 'Manrope', 'Segoe UI', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #BBA58F;
+}
+
+.splash-loader {
+  width: 124px;
+  height: 4px;
+  margin-top: 10px;
+  border-radius: 999px;
+  background: rgba(243, 190, 136, 0.16);
+  overflow: hidden;
+}
+
+.splash-loader span {
+  display: block;
+  width: 48%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #B0693A, #F3BE88, #34D399);
+  animation: splash-slide 1.15s ease-in-out infinite;
+}
+
+.splash-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+}
+
+.splash-powered {
+  font-family: 'Manrope', 'Segoe UI', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(187, 165, 143, 0.82);
+}
+
+.splash-studio {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.splash-leaf {
+  width: 24px;
+  height: 24px;
+  filter: drop-shadow(0 0 10px rgba(52, 211, 153, 0.55));
+}
+
+.splash-studio-name {
+  font-family: 'Unbounded', 'Trebuchet MS', sans-serif;
+  font-size: clamp(16px, 4.4vw, 22px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  background: linear-gradient(95deg, #6EE7B7 0%, #BEF264 42%, #F3BE88 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 12px rgba(110, 231, 183, 0.28));
+}
+
+@keyframes splash-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes splash-slide {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(220%); }
+}

@@ -1,5 +1,5 @@
 // Versioned Service Worker for Ashta Chamma PWA (GitHub Pages compatible relative paths)
-const CACHE_NAME = 'ashta-chamma-copper-v15';
+const CACHE_NAME = 'ashta-chamma-copper-v16';
 const APP_SHELL = [
   './',
   './index.html',
