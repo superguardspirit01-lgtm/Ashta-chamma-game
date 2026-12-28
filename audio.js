@@ -1,12 +1,28 @@
-// Synthesized tabletop SFX, realistic token throw physics audio, and warm multi-voice event music
+// Synthesized tabletop SFX, plus looping background music tracks for lobby, gameplay and events
 const SoundFX = (() => {
   let ctx = null;
   let noiseBuf = null;
   let sfxMuted = false;
   let musicMuted = false;
-  let musicTimer = null;
+  let musicActive = false;
   let currentTheme = 'classic';
-  let musicStep = 0;
+  let currentScreen = 'lobby';
+  let wantedTrack = null;
+  let playing = null;
+  const trackCache = new Map();
+
+  const MUSIC_TRACKS = {
+    lobby: 'music/lobby.mp3',
+    gameplay: 'music/gameplay.mp3',
+    xmas: 'music/christmas.mp3',
+    diwali: 'music/diwali.mp3',
+    halloween: 'music/halloween.mp3',
+    galaxy: 'music/galaxy.mp3',
+    royal: 'music/royal.mp3'
+  };
+  const LOBBY_VOLUME = 0.35;
+  const GAME_VOLUME = 0.25;
+  const FADE_SECONDS = 0.6;
 
   function ensureContext() {
     if (sfxMuted && musicMuted) return null;
@@ -14,7 +30,7 @@ const SoundFX = (() => {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (AudioCtx) ctx = new AudioCtx();
     }
-    if (ctx && ctx.state === 'suspended') {
+    if (ctx && ctx.state !== 'running' && !document.hidden) {
       ctx.resume().catch(() => {});
     }
     return ctx;
@@ -32,8 +48,8 @@ const SoundFX = (() => {
     return buf;
   }
 
-  function tone(freq, duration, type = 'triangle', volume = 0.12, delay = 0, endFreq = null, isMusic = false) {
-    if (isMusic ? musicMuted : sfxMuted) return;
+  function tone(freq, duration, type = 'triangle', volume = 0.12, delay = 0, endFreq = null) {
+    if (sfxMuted) return;
     const c = ensureContext();
     if (!c) return;
     const now = c.currentTime + delay;
@@ -45,7 +61,7 @@ const SoundFX = (() => {
       osc.frequency.exponentialRampToValueAtTime(Math.max(30, endFreq), now + duration);
     }
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(volume, now + (isMusic ? 0.03 : 0.004));
+    gain.gain.linearRampToValueAtTime(volume, now + 0.004);
     gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
     osc.connect(gain);
     gain.connect(c.destination);
@@ -53,37 +69,8 @@ const SoundFX = (() => {
     osc.stop(now + duration + 0.04);
   }
 
-  // Warm low-pass filtered voice for lush musical pads/organs (no harsh buzz!)
-  function warmNote(freq, duration, volume = 0.04, type = 'triangle', cutoff = 900, delay = 0, detune = 0) {
-    if (musicMuted) return;
-    const c = ensureContext();
-    if (!c) return;
-    const now = c.currentTime + delay;
-    const osc = c.createOscillator();
-    const filter = c.createBiquadFilter();
-    const gain = c.createGain();
-
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, now);
-    if (detune) osc.detune.setValueAtTime(detune, now);
-
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(cutoff, now);
-    filter.Q.setValueAtTime(0.8, now);
-
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(volume, now + Math.min(0.18, duration * 0.25));
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
-    osc.connect(filter);
-    filter.connect(gain);
-    gain.connect(c.destination);
-    osc.start(now);
-    osc.stop(now + duration + 0.05);
-  }
-
-  function noiseBurst(duration, freq, q = 2.0, volume = 0.12, delay = 0, filterType = 'bandpass', isMusic = false) {
-    if (isMusic ? musicMuted : sfxMuted) return;
+  function noiseBurst(duration, freq, q = 2.0, volume = 0.12, delay = 0, filterType = 'bandpass') {
+    if (sfxMuted) return;
     const c = ensureContext();
     if (!c) return;
     const now = c.currentTime + delay;
@@ -107,151 +94,105 @@ const SoundFX = (() => {
     src.stop(now + duration + 0.03);
   }
 
-  // Soft warm multi-voice ambient music loops tailored to each theme
-  const EVENT_SCORES = {
-    // Classic: mellow lo-fi electric piano chord groove
-    classic: {
-      stepMs: 650,
-      chords: [
-        [261.63, 329.63, 392.00, 493.88], // Cmaj7
-        [220.00, 261.63, 329.63, 392.00], // Am7
-        [174.61, 220.00, 261.63, 329.63], // Fmaj7
-        [196.00, 246.94, 293.66, 392.00]  // G6
-      ],
-      lead: [523.25, 0, 392.00, 0, 440.00, 0, 329.63, 0, 349.23, 0, 392.00, 0, 293.66, 0, 0, 0],
-      leadType: 'sine',
-      leadCut: 1400,
-      leadVol: 0.022,
-      padVol: 0.011,
-      padCut: 620
-    },
-    // Christmas: warm music-box celesta bells over cozy major pads
-    xmas: {
-      stepMs: 360,
-      chords: [
-        [261.63, 329.63, 392.00], // C
-        [261.63, 329.63, 392.00], // C
-        [220.00, 261.63, 349.23], // F
-        [196.00, 246.94, 293.66]  // G
-      ],
-      lead: [659.25, 659.25, 659.25, 0, 659.25, 659.25, 659.25, 0, 659.25, 783.99, 523.25, 587.33, 659.25, 0, 0, 0],
-      leadType: 'sine',
-      leadCut: 2200,
-      leadVol: 0.028,
-      padVol: 0.012,
-      padCut: 750,
-      bells: true
-    },
-    // Diwali: warm celebratory Indian pentatonic chimes + gentle fifth tanpura drone
-    diwali: {
-      stepMs: 400,
-      chords: [
-        [130.81, 196.00, 261.63], // C fifth drone
-        [130.81, 196.00, 261.63],
-        [130.81, 196.00, 261.63],
-        [130.81, 196.00, 261.63]
-      ],
-      lead: [523.25, 587.33, 659.25, 783.99, 880.00, 783.99, 659.25, 0, 659.25, 783.99, 659.25, 587.33, 523.25, 0, 392.00, 0],
-      leadType: 'triangle',
-      leadCut: 1650,
-      leadVol: 0.026,
-      padVol: 0.013,
-      padCut: 480
-    },
-    // Halloween: deep haunting church-organ minor drone + eerie music-box tritone motif
-    halloween: {
-      stepMs: 560,
-      chords: [
-        [110.00, 155.56, 220.00], // A dim/tritone
-        [110.00, 130.81, 164.81], // Am
-        [103.83, 146.83, 207.65], // G# dim
-        [98.00,  146.83, 196.00]  // G minor-ish tension
-      ],
-      lead: [440.00, 0, 415.30, 0, 311.13, 0, 0, 0, 392.00, 369.99, 0, 277.18, 261.63, 0, 0, 0],
-      leadType: 'sine',
-      leadCut: 950,
-      leadVol: 0.028,
-      padVol: 0.015,
-      padCut: 360,
-      spooky: true
-    },
-    // Galaxy: dreamy ambient space pads with shimmering high notes
-    galaxy: {
-      stepMs: 520,
-      chords: [
-        [164.81, 246.94, 329.63], // Em
-        [146.83, 220.00, 293.66], // D
-        [130.81, 196.00, 246.94], // Cmaj7
-        [123.47, 185.00, 246.94]  // Bm
-      ],
-      lead: [659.25, 0, 987.77, 0, 783.99, 0, 587.33, 0, 739.99, 0, 659.25, 0, 493.88, 0, 0, 0],
-      leadType: 'sine',
-      leadCut: 1900,
-      leadVol: 0.02,
-      padVol: 0.014,
-      padCut: 600
-    },
-    // Royal Palace: noble warm harp & strings
-    royal: {
-      stepMs: 460,
-      chords: [
-        [196.00, 246.94, 293.66], // G
-        [164.81, 196.00, 246.94], // Em
-        [130.81, 164.81, 196.00], // C
-        [146.83, 185.00, 220.00]  // D
-      ],
-      lead: [392.00, 493.88, 587.33, 783.99, 739.99, 587.33, 493.88, 0, 523.25, 659.25, 587.33, 493.88, 392.00, 0, 0, 0],
-      leadType: 'triangle',
-      leadCut: 1500,
-      leadVol: 0.024,
-      padVol: 0.012,
-      padCut: 700
-    }
-  };
-
-  function stopMusicLoop() {
-    if (musicTimer) {
-      clearInterval(musicTimer);
-      musicTimer = null;
-    }
+  // Background music: an event's own track in the lobby, the gameplay track during a match
+  function pickTrack() {
+    if (!musicActive || musicMuted) return null;
+    if (currentScreen === 'game') return 'gameplay';
+    return MUSIC_TRACKS[currentTheme] ? currentTheme : 'lobby';
   }
 
-  function startMusicLoop() {
-    stopMusicLoop();
-    if (musicMuted) return;
-    const score = EVENT_SCORES[currentTheme] || EVENT_SCORES.classic;
-    musicTimer = setInterval(() => {
-      if (musicMuted || !ctx || ctx.state !== 'running') return;
-      const step = musicStep % score.lead.length;
-      const chordIdx = Math.floor(step / 4) % score.chords.length;
-
-      // Soft sustained chord pad on each bar change
-      if (step % 4 === 0) {
-        const chord = score.chords[chordIdx];
-        const padDur = (score.stepMs / 1000) * 4.4;
-        chord.forEach((f, idx) => {
-          warmNote(f, padDur, score.padVol, 'triangle', score.padCut, 0, idx === 1 ? 4 : -4);
-        });
-      }
-
-      // Gentle filtered melody voice
-      const n = score.lead[step];
-      if (n > 0) {
-        const dur = (score.stepMs / 1000) * (score.spooky ? 2.6 : 1.75);
-        warmNote(n, dur, score.leadVol, score.leadType, score.leadCut, 0, score.spooky ? -7 : 0);
-        if (score.bells) {
-          warmNote(n * 2, dur * 0.65, score.leadVol * 0.35, 'sine', 3000, 0);
-        }
-      }
-
-      // Subtle eerie wind breath for Halloween
-      if (score.spooky && step % 8 === 0) {
-        noiseBurst(0.55, 290, 1.4, 0.018, 0, 'bandpass', true);
-      }
-
-      musicStep += 1;
-    }, score.stepMs);
+  function loadTrack(c, key) {
+    let pending = trackCache.get(key);
+    if (!pending) {
+      pending = fetch(MUSIC_TRACKS[key])
+        .then((res) => {
+          if (!res.ok) throw new Error(`Music ${res.status}`);
+          return res.arrayBuffer();
+        })
+        .then((data) => new Promise((resolve, reject) => c.decodeAudioData(data, resolve, reject)));
+      pending.catch(() => trackCache.delete(key));
+    }
+    // Keep only the two most recent decoded tracks to save memory on phones
+    trackCache.delete(key);
+    trackCache.set(key, pending);
+    if (trackCache.size > 2) trackCache.delete(trackCache.keys().next().value);
+    return pending;
   }
+
+  // Skip the silence at both ends so the loop restarts without a dead gap
+  function loopBounds(buffer) {
+    const data = buffer.getChannelData(0);
+    let first = 0;
+    let last = data.length - 1;
+    while (first < last && Math.abs(data[first]) < 0.01) first++;
+    while (last > first && Math.abs(data[last]) < 0.01) last--;
+    return { start: first / buffer.sampleRate, end: (last + 1) / buffer.sampleRate };
+  }
+
+  function fadeOutTrack() {
+    if (!playing) return;
+    const { src, gain } = playing;
+    playing = null;
+    const now = ctx.currentTime;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setValueAtTime(gain.gain.value, now);
+    gain.gain.linearRampToValueAtTime(0, now + FADE_SECONDS);
+    src.stop(now + FADE_SECONDS + 0.05);
+  }
+
+  function startTrack(c, key, buffer) {
+    fadeOutTrack();
+    const src = c.createBufferSource();
+    const gain = c.createGain();
+    const bounds = loopBounds(buffer);
+    src.buffer = buffer;
+    src.loop = true;
+    src.loopStart = bounds.start;
+    src.loopEnd = bounds.end;
+    const volume = key === 'gameplay' ? GAME_VOLUME : LOBBY_VOLUME;
+    gain.gain.setValueAtTime(0, c.currentTime);
+    gain.gain.linearRampToValueAtTime(volume, c.currentTime + FADE_SECONDS);
+    src.connect(gain);
+    gain.connect(c.destination);
+    src.start(0, bounds.start);
+    playing = { key, src, gain };
+  }
+
+  function refreshMusic() {
+    const key = pickTrack();
+    if (!key) {
+      wantedTrack = null;
+      fadeOutTrack();
+      return;
+    }
+    const c = ensureContext();
+    if (!c) return;
+    if (key === wantedTrack) return;
+    wantedTrack = key;
+    if (playing && playing.key === key) return;
+    loadTrack(c, key)
+      .then((buffer) => {
+        // The screen or event may have changed while the file was loading
+        if (wantedTrack === key && !(playing && playing.key === key)) startTrack(c, key, buffer);
+      })
+      .catch(() => {
+        if (wantedTrack === key) wantedTrack = null;
+      });
+  }
+
+  // Silence everything while the app is in the background
+  document.addEventListener('visibilitychange', () => {
+    if (!ctx) return;
+    if (document.hidden) ctx.suspend().catch(() => {});
+    else ctx.resume().catch(() => {});
+  });
+
+  // Phones only allow audio to start on finger lift / click, not on touch down
+  ['pointerup', 'click', 'keydown'].forEach((type) => {
+    document.addEventListener(type, () => {
+      if (musicActive && !musicMuted) refreshMusic();
+    }, { capture: true, passive: true });
+  });
 
   return {
     isMuted: () => sfxMuted,
@@ -262,31 +203,26 @@ const SoundFX = (() => {
     },
     toggleMusic: () => {
       musicMuted = !musicMuted;
-      if (musicMuted) {
-        stopMusicLoop();
-      } else {
-        ensureContext();
-        startMusicLoop();
-      }
+      refreshMusic();
       return musicMuted;
     },
     setEventMusic: (theme) => {
-      const next = EVENT_SCORES[theme] ? theme : 'classic';
-      if (next === currentTheme && musicTimer) return;
-      currentTheme = next;
-      musicStep = 0;
-      if (!musicMuted) {
-        ensureContext();
-        startMusicLoop();
-      }
+      currentTheme = theme;
+      if (musicActive) refreshMusic();
+    },
+    setMusicScreen: (screen) => {
+      currentScreen = screen;
+      if (musicActive) refreshMusic();
     },
     stopMusic: () => {
-      stopMusicLoop();
+      musicActive = false;
+      refreshMusic();
     },
     unlockMusic: () => {
+      musicActive = true;
       if (musicMuted && sfxMuted) return;
       ensureContext();
-      if (!musicMuted && !musicTimer) startMusicLoop();
+      refreshMusic();
     },
     click() {
       // Zero-latency crisp UI tap (played on pointerdown!)

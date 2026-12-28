@@ -2610,6 +2610,7 @@
     if (name === 'auth') {
       clearAllVisualEffects();
     } else if (currentUser && currentUser.signedIn !== false) {
+      SoundFX.setMusicScreen(name);
       SoundFX.setEventMusic(getActiveEventTheme());
       SoundFX.unlockMusic();
     }

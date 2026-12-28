@@ -7,7 +7,7 @@ A browser-based 5×5 Ashta Chamma board game with Parent & Child rules, animated
 - Individual matches with 2–4 active players, local pass-and-play and AI opponents.
 - Team Up (2 vs 2): Red + Green vs Blue + Yellow.
 - Five two-sided tokens, special Chamma and Ashta rolls, bonus roll queues, captures and exact-roll finishing.
-- Animated board pieces, token throws, optional path overlay, and synthesized sound effects using Web Audio.
+- Animated board pieces, token throws, optional path overlay, synthesized sound effects using Web Audio, and looping background music for the lobby, matches and each event.
 - Player profiles, avatars, local stats, messages, friends UI, daily rewards, and a virtual currency skin store.
 - Board, coin, token and drop cosmetics, including Christmas, Diwali, Halloween, Galaxy and Royal themes.
 - Web app manifest for standalone display and a custom SVG icon.
@@ -30,6 +30,7 @@ Open http://localhost:8000 in your browser. Sign in or play as a guest, then cho
 ├── style.css
 ├── game.js
 ├── audio.js
+├── music/
 ├── manifest.json
 ├── icon.svg
 └── README.md
@@ -38,7 +39,8 @@ Open http://localhost:8000 in your browser. Sign in or play as a guest, then cho
 - `index.html`: screens, lobby, board and dialogs.
 - `style.css`: layout, themes and animations.
 - `game.js`: game rules, turns, AI, lobby and local persistence.
-- `audio.js`: synthesized sound effects.
+- `audio.js`: synthesized sound effects and background music playback.
+- `music/`: lobby, gameplay and event tracks (MP3).
 - `manifest.json` and `icon.svg`: web app metadata and icon.
 
 ## How to play
